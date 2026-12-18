@@ -161,16 +161,16 @@ dependencies {
 
 | 联动方 | 角色与使用的契约 |
 | --- | --- |
-| **RoadWeaver Remastered** (`roadweaver-next`) | 注入 `RoadWeaverBackend`；注册 `RoadPreviewProvider`（`"roads"`）与 `RoadOverlayProvider`；消费 `GreatWallReadinessApi`、`RoadLoadSignalsRegistry`、`StreamsThreadControl` 与 `PlanningLifecycleApi` |
-| **Streams Reflowing** (`streams-reflowing-src`) | 通过 `RiverReadinessBroadcast` 广播 `"streams"` 就绪并在停服时 `reset()`；实现 `StreamsThreadControl`；订阅 `PlanningLifecycleApi`；注册 `RiverPreviewProvider`（`"rivers"`） |
-| **PlainCraft Great Wall** (`plaincraft-great-wall`) | 订阅 `RiverReadinessApi`；注册 `GreatWallReadiness`（`"great-wall"`）；注册 `WallPreviewProvider`（`"great_wall"`）并触发 `WorldgenPreviewApi.completed` |
-| **PlainCraft Chunky AutoGen** (`plaincraft-chunky-autogen`) | 注册 `ChunkyRuntime`（`"chunky-autogen"`）、`RoadLoadSignals`（`"chunky-autogen"` 与 `"chunky-teleport"`）；消费 `PlanningReadinessApi` 与 `CruiseSignalsApi` |
-| **PlainCraft HyperSpeed LOD Cruise** | 注册 `CruiseSignals`（`"hyperspeed"`）与 `RoadLoadSignals`（`"hyperspeed"`） |
-| **PlainCraft AutoTune** | 在 `preLaunch` 阶段通过 `ChunkyRuntimeApi.reloadSettings()` 触发配置热重载 |
-| **PlainCraft Twilight Teleport Intent Filter** | 注册 `RoadLoadSignals`（`"twilight-teleport"` / `LoadKind.TELEPORT`） |
+| **[RoadWeaver Remastered](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered)** (`roadweaver-next`) | 注入 `RoadWeaverBackend`；注册 `RoadPreviewProvider`（`"roads"`）与 `RoadOverlayProvider`；消费 `GreatWallReadinessApi`、`RoadLoadSignalsRegistry`、`StreamsThreadControl` 与 `PlanningLifecycleApi` |
+| **[Streams Reflowing](https://github.com/My-World-Traveling-the-World/Streams-Reflowing)** (`streams-reflowing-src`) | 通过 `RiverReadinessBroadcast` 广播 `"streams"` 就绪并在停服时 `reset()`；实现 `StreamsThreadControl`；订阅 `PlanningLifecycleApi`；注册 `RiverPreviewProvider`（`"rivers"`） |
+| **[PlainCraft Great Wall](https://github.com/My-World-Traveling-the-World/PlainCraft-Great-Wall)** (`plaincraft-great-wall`) | 订阅 `RiverReadinessApi`；注册 `GreatWallReadiness`（`"great-wall"`）；注册 `WallPreviewProvider`（`"great_wall"`）并触发 `WorldgenPreviewApi.completed` |
+| **[PlainCraft Chunky AutoGen](https://github.com/My-World-Traveling-the-World/PlainCraft-Chunky-AutoGen)** (`plaincraft-chunky-autogen`) | 注册 `ChunkyRuntime`（`"chunky-autogen"`）、`RoadLoadSignals`（`"chunky-autogen"` 与 `"chunky-teleport"`）；消费 `PlanningReadinessApi` 与 `CruiseSignalsApi` |
+| **[PlainCraft HyperSpeed LOD Cruise](https://github.com/My-World-Traveling-the-World/PlainCraft-HyperSpeed-LOD-Cruise)** | 注册 `CruiseSignals`（`"hyperspeed"`）与 `RoadLoadSignals`（`"hyperspeed"`） |
+| **[PlainCraft AutoTune](https://github.com/My-World-Traveling-the-World/PlainCraft-AutoTune)** | 在 `preLaunch` 阶段通过 `ChunkyRuntimeApi.reloadSettings()` 触发配置热重载 |
+| **[PlainCraft Twilight Teleport Intent Filter](https://github.com/My-World-Traveling-the-World/PlainCraft-Twilight-Teleport-Intent-Filter)** | 注册 `RoadLoadSignals`（`"twilight-teleport"` / `LoadKind.TELEPORT`） |
 | **Tan's Huge Trees (Fabric Rebuild)** | 通过 `StructureReservationApi` 登记巨树占地；注册 `TreePreviewBridge`（`"huge_trees"`）并发布 `WorldgenPreviewApi.completed` |
 
-更多细节请参考 [生态集成总览](docs/integration/overview.md)、[世界生成联动时序](docs/integration/world-generation.md) 与 [依赖与契约矩阵](docs/integration/dependencies.md)。
+更多细节请参考 [生态集成总览](docs/integration/overview.md)、[世界生成联动时序](docs/integration/world-generation.md)、[依赖与契约矩阵](docs/integration/dependencies.md) 与 [云游四海组织主页](https://github.com/My-World-Traveling-the-World)。
 
 ---
 
