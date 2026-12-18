@@ -1,28 +1,52 @@
-# 云游四海世界生成 API · 更新记录
+# 更新日志 · PlainCraft Worldgen API
 
-## 未发布
+本文件记录 `PlainCraft Worldgen API`（Mod ID：`roadweaver_api`）各发布版本的契约变更与发行说明。
 
-- 整理前置用途、安装要求、版本历史与开发说明。
+---
 
-## 1.3.0 · 2026-11-25
+## [1.3.0] · 2026-11-25
 
-- 新增独立三维道路地图接口，保留施工高度、桥隧类别、视口顶点预算与不可变折线。
-- 消费方可复用服务端道路地图权限；查询仍不触发读盘、精采或区块生成。
+### 新增
+- 新增 `net.shiroha233.roadweaver.api.outgoing.RoadOverlayApi` 独立三维道路地图只读契约：
+  - 支持 `State`（`UNAVAILABLE` / `EMPTY` / `READY`）与 `Kind`（`ROAD` / `BRIDGE` / `TUNNEL` / `CROSSING`）。
+  - 保留施工三维坐标 `Point(x, y, z)`、不可变折线 `Line` 与不可变快照 `Snapshot`。
+  - 支持视口范围 `[minX, minZ, maxX, maxZ]`、单次输出顶点预算 `maxVertices`（最小为 `2`）及 `truncated` 截断标记。
+  - 新增 `isAllowed(Object serverPlayer)` 权限判断入口，供地图适配复用服务端道路地图权限。
+- 扩充 `WorldgenPreviewContractTest` 至 11 项离线契约检查，覆盖 `RoadOverlayApi` 未就绪语义、折线冻结、预算截断标记、世界隔离与权限隔离。
 
-## 1.2.0 · 2026-11-25
+### 边界
+- 查询只读当前世界已发布快照，不触发读盘、区块加载、精采或规划；联机网络同步仍需消费方自行实现。
 
-- 新增按真实世界句柄查询的只读远景接口，区分不可用、确定为空与已有结果，并标明几何或方块保真度。
-- 提供实际施工完成通知，供远景消费者按预算重新接收已加载区块。
-- 接口快照不可变；保持既有模组 ID、公开包名和存档格式。
+---
+
+## [1.2.0] · 2026-11-25
+
+### 新增
+- 新增 `net.shiroha233.roadweaver.api.outgoing.WorldgenPreviewApi` 按世界句柄隔离的只读远景查询契约：
+  - 区分 `UNAVAILABLE`、`EMPTY`、`READY` 三态，以及 `GEOMETRY` / `BLOCKS` 两种保真度。
+  - 约束 `Run(localX, localZ, fromY, toY, blockState)` 在区块水平范围内且高度区间非空；`Chunk` 对 `runs` 做不可变复制，且非 `READY` 状态禁止携带体素。
+  - 提供 `Listener`、`addListener`、`removeListener` 与 `completed(world, chunkX, chunkZ)` 施工完工通知，异常监听不会影响实际施工。
+- 新增 `WorldgenPreviewContractTest`（6 项离线契约断言）。
+
+### 兼容性
+- 保持 `roadweaver_api` Mod ID、既有包名与接口二进制兼容；不修改任何下游存档格式。
+
+---
 
 ## [1.1.2] · 2026-11-23
 
-- 独立发布 Fabric 前置，集中维护预热就绪、进度和玩法联动接口。
-- 提供 named 与 intermediary 契约、开发用 JAR 和独立成品校验。
-- 保留 `roadweaver_api` 模组 ID 和公开 Java 包名。
+### 变更
+- 将原内置于道路工程的 `api` 与 `api-fabric` 迁出为独立仓库 `PlainCraft-Worldgen-API`，集中维护预热就绪、生命周期、负载信号与结构预留契约。
+- 输出稳定无版本号本地契约构建件：`roadweaver-api-contract-named.jar`、`roadweaver-api-fabric-devmod.jar` 与 `roadweaver-api-intermediary.jar`。
+- 增加 `:api-fabric:verifyStandaloneApi` 校验任务，确保独立前置包零 `entrypoints`、零 `mixins`、零嵌套 `jars`、类集完整且不混入内容模组依赖。
+- 保留 `roadweaver_api` Mod ID 与 `net.shiroha233.roadweaver.api.*` 公开包名。
+
+---
 
 ## 1.1.1 · 独立仓库建立前
 
-- 由道路重制版提供的独立 API 版本，旧版记录见 [道路 API 标签](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered/tree/api-v1.1.1)。
+- 由 RoadWeaver Remastered 内嵌维护的独立 API 基线版本；旧版记录见 [RoadWeaver API v1.1.1 标签](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered/tree/api-v1.1.1)。
 
+[1.3.0]: https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/commits/main
+[1.2.0]: https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/commits/main
 [1.1.2]: https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/releases/tag/v1.1.2
