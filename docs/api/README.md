@@ -33,7 +33,7 @@
 ### 1. 道路后端服务定位（`RoadWeaverApi` + `RoadWeaverBackend`）
 - **适用范围**：`RoadNetworkApi`、`StructureReservationApi`、`PlanningReadinessApi`、`PlanningLifecycleApi`。
 - **注入方式**：RoadWeaver 在其 Fabric `ModInitializer.onInitialize()` 早期调用 `RoadWeaverApi.installBackend(ApiBackendImpl.INSTANCE)`，将单例写入 `volatile RoadWeaverBackend backend`。
-- **早注册缓冲**：Fabric 的 `depends` 只保证 `roadweaver_api` 先加载，不保证 RoadWeaver 的 `onInitialize` 早于其他消费方执行。因此 `PlanningLifecycleApi` 在 `backend == null` 时会将监听器暂存在 `CopyOnWriteArrayList` 队列中，待 `installBackend` 时通过 `flushPending` 补注册。
+- **早注册缓冲**：Fabric 的 `depends` 只保证 `roadweaver_api` 先加载，不保证 RoadWeaver 的 `onInitialize` 早于其他消费方执行。因此 `PlanningLifecycleApi` 在 `backend == null` 时会将监听器暂存在受锁保护的队列中，待 `installBackend` 时通过 `flushPending` 补注册。
 
 ### 2. 独立于道路后端的内存注册表 / 总线（不经过 `RoadWeaverBackend`）
 - **适用范围**：

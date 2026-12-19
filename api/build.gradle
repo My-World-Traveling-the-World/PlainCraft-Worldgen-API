@@ -40,4 +40,9 @@ tasks.register('previewContractTest',JavaExec) {
     classpath=sourceSets.test.runtimeClasspath
     mainClass='net.shiroha233.roadweaver.api.outgoing.WorldgenPreviewContractTest'
 }
-tasks.named('check') { dependsOn tasks.named('previewContractTest') }
+tasks.register('lifecycleContractTest', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'net.shiroha233.roadweaver.api.incoming.PlanningLifecycleContractTest'
+}
+tasks.named('check') { dependsOn 'previewContractTest', 'lifecycleContractTest' }

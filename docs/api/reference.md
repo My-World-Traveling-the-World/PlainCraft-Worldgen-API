@@ -130,13 +130,13 @@
 
 | 方法签名 | 说明与返回值 |
 | --- | --- |
-| `public static boolean addListener(PlanningLifecycleListener listener)` | `listener == null` 返回 `false`；后端未注入（`backend == null`）时加入内部 `CopyOnWriteArrayList` 队列并返回 `true`；后端已注入时立即向后端注册，仅当后端抛 `RuntimeException \| LinkageError` 时返回 `false` |
+| `public static boolean addListener(PlanningLifecycleListener listener)` | `listener == null` 返回 `false`；后端未注入（`backend == null`）时加入内部待注册队列并返回 `true`；后端已注入时立即向后端注册，仅当后端抛 `RuntimeException \| LinkageError` 时返回 `false` |
 | `public static void removeListener(PlanningLifecycleListener listener)` | `listener == null` 直接返回；同时从排队队列与已注入后端中移除；后端异常忽略 |
-| `public static void flushPending(RoadWeaverBackend backend)` | **内部用**，由 `RoadWeaverApi.installBackend` 调用；逐个将排队监听器补注册进后端并调用 `PENDING.clear()`（补注册失败的监听器会被丢弃） |
+| `public static void flushPending(RoadWeaverBackend backend)` | **内部用**，由 `RoadWeaverApi.installBackend` 调用；逐个取出监听器补注册，后端变化时停止（补注册失败的监听器会被丢弃） |
 | `public static int pendingCount()` | **内部诊断/测试用**，返回当前排队中的监听器数量（正常接入下注入后应为 `0`） |
 | `public static void clearPendingForTest()` | **仅测试用**，清空排队队列 |
 
-- **线程与竞态注意**：`PENDING` 为 `CopyOnWriteArrayList`，单次读写线程安全；但在极端并发下 `addListener` 检查 `backend == null` 与 `installBackend` 执行 `flushPending` + `PENDING.clear()` 之间存在微小的竞态窗口（详见 [已知问题](../maintenance/known-issues.md#4-planninglifecycleapi-启动期刷新竞态窗口)）。
+- **并发注册**。登记前的后端检查与入队在同一临界区完成。补注册在锁外调用当前后端，每次出队前重新核对后端身份。
 - **生态调用方**：`streams-reflowing-src` 中的 `PlainCraftRoadWeaverBridge` 订阅初始生成开始/结束以切换采样加强档。
 
 ---
@@ -222,7 +222,7 @@
 | `public static String readyProviderId()` | 最近一次报告就绪的提供方 ID；未就绪时为 `null` |
 | `public static int listenerCount()` | 当前已注册监听器数量 |
 | `public static int markReady(String providerId)` | **供 `RiverReadinessBroadcast` 内部转发**：`providerId` 为 `null` 或空串时规范化为 `"unknown"`，写入 `readyProviderId`，不做幂等抑制地通知全部监听器，返回成功通知数 |
-| `public static void reset()` | 仅将 `readyProviderId` 重置为 `null`（**不清空 `LISTENERS`**，与该方法第一行 Javadoc 描述存在措辞偏差，详见 [已知问题](../maintenance/known-issues.md#2-riverreadinessapireset-javadoc-与实现矛盾)） |
+| `public static void reset()` | 仅将 `readyProviderId` 重置为 `null`，保留订阅列表 |
 | `public static void clearListenersForTest()` | **仅测试用**：同时清空 `LISTENERS` 与 `readyProviderId` |
 
 - **线程与异常**：基于 `CopyOnWriteArrayList` 与 `volatile String readyProviderId`；通知单个监听器时捕获 `RuntimeException | LinkageError`，互不影响，也不影响广播方。
@@ -299,7 +299,7 @@
 | `public static boolean reloadSettings()` | 让提供方重新读取配置 | `false` |
 | `public static String describe()` | 单行诊断文本 | 未接线返回 `"chunky-runtime: linked=false"`；⚠️ 已接线时 `runtime.ownerId()` 未包裹 `try/catch` |
 
-- **生态调用方**：`plaincraft-chunky-autogen` 内的 `ChunkyTimeFreeze`（轮询 `hasActiveTasks()` 以决定是否冻结昼夜循环）；`plaincraft-autotune` 的 `PlainCraftAutoTuneSafetyGuard`（写入配置后调用 `reloadSettings()`）。
+- **生态调用方**：`plaincraft-chunky-autogen` 内的 `ChunkyTimeFreeze`（轮询 `hasActiveTasks()` 以决定是否冻结昼夜循环）；`plaincraft-autotune` 的 `PlainCraftAutoTuneSafetyGuard`（写入配置且前置可用时调用 `reloadSettings()`）。
 
 ---
 
@@ -358,7 +358,7 @@
 
 | 方法签名 | 说明 |
 | --- | --- |
-| `public static void register(GreatWallReadiness provider)` | `provider == null` 忽略；`ownerId()` 为 `null` 或空白时抛 `IllegalArgumentException`；同 `ownerId()` **覆盖**旧值（注：文件首行注释误写「重名直接拒绝」） |
+| `public static void register(GreatWallReadiness provider)` | `provider == null` 忽略；`ownerId()` 为 `null` 或空白时抛 `IllegalArgumentException`；同 `ownerId()` **覆盖**旧值 |
 | `public static void unregister(String ownerId)` | 按 `ownerId` 移除（`null` 安全） |
 | `public static boolean isRegistered()` | `!PROVIDERS.isEmpty()` |
 | `public static GreatWallReadiness get()` | 取首个已注册提供方，空表返回 `null` |

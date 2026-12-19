@@ -61,12 +61,12 @@ sequenceDiagram
 Fabric Loader 的 `depends` 只保证前置模组 `roadweaver_api` 先加载，**不保证 RoadWeaver 自己的 `ModInitializer.onInitialize()` 早于其他消费模组执行**。实测中长城、Streams 等模组可能在 `onInitialize()` 阶段早于 RoadWeaver 调用 `PlanningLifecycleApi.addListener(...)`，此时 `RoadWeaverApi.backend()` 仍为 `null`。
 
 `PlanningLifecycleApi` 对此的处理机制：
-1. 若 `RoadWeaverApi.backend() == null`，将监听器加入内部 `CopyOnWriteArrayList`（`PENDING`），返回 `true`。
-2. 当 RoadWeaver 调用 `RoadWeaverApi.installBackend(instance)` 时，自动调用 `PlanningLifecycleApi.flushPending(instance)`，将所有排队监听器补注册进后端并清空 `PENDING`。
+1. 若 `RoadWeaverApi.backend() == null`，将监听器加入内部队列（`PENDING`），返回 `true`。
+2. 当 RoadWeaver 调用 `RoadWeaverApi.installBackend(instance)` 时，自动调用 `PlanningLifecycleApi.flushPending(instance)`，从队首逐个取出监听器，交给当前后端。
 3. 调用 `PlanningLifecycleApi.pendingCount()` 可用于诊断是否因 RoadWeaver 未安装导致监听器长期滞留在队列中。
 
-> [!WARNING]
-> 关于 `addListener` 与 `flushPending` 在极端并发下的竞争窗口说明，请参考 [已知问题](../maintenance/known-issues.md#4-planninglifecycleapi-启动期刷新竞态窗口)。通常建议在主线程模组初始化阶段完成监听器注册。
+> [!NOTE]
+> 后端检查与入队、出队使用同一把锁。调用后端时已释放队列锁。若处理期间卸载后端，剩余订阅保留至下一次注入。
 
 ### 回调与废弃说明
 - `onInitialGenerationStart()`：RoadWeaver 开始初始道路生成时在**服务端线程**触发（例如 Streams 据此进入采样加强档）。

@@ -61,8 +61,8 @@ Windows PowerShell：
 
 仓库 `.github/workflows/release-api.yml` 在推送形如 `v*.*.*` 的 Git 标签时自动触发：
 - 使用 Temurin JDK 21；
-- 运行 `bash ./gradlew :api-fabric:build`；
+- 运行 `bash ./gradlew :api:check :api-fabric:build`；
 - 校验 `api-fabric/build/libs/plaincraft-worldgen-api-${GITHUB_REF_NAME#v}.jar` 存在，并创建对应 GitHub Release。
 
 > [!NOTE]
-> 当前工作流仅运行 `:api-fabric:build`，不会自动触发 `:api:previewContractTest`。本地发版前请务必手动运行包含 `:api:previewContractTest` 的完整命令，并确认 Git 标签已推送。详情见 [已知问题与契约限制](../maintenance/known-issues.md)。
+> `:api:check` 同时执行 `:api:previewContractTest` 与 `:api:lifecycleContractTest`。本地可用相同任务组合复验。

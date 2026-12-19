@@ -22,13 +22,14 @@
 
 ### 3. 开发与维护
 - [本地构建与独立验包](development/building.md) —— Gradle 8.8 任务全解、产物目录与纯净度/契约校验
-- [已知问题与契约限制](maintenance/known-issues.md) —— 代码级边界问题、文档/实现不一致、竞争窗口与发布标签现状
+- [已知问题与契约限制](maintenance/known-issues.md) —— 代码级边界问题、注册与重置行为、订阅交接与发布标签现状
 
 ---
 
 ## 相关根目录文档
 
 - [项目主页](../README.md)
+- [跨模组维护清单](../TASKS.md)
 - [版本更新记录](../CHANGELOG.md)
 - [贡献指南](../CONTRIBUTING.md)
 - [安全策略](../SECURITY.md)

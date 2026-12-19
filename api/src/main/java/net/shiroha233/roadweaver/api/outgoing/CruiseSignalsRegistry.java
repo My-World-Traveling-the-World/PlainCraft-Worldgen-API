@@ -1,4 +1,4 @@
-/* 文件职责：巡航信号契约的注册表：按 ownerId 注册/注销，重名直接拒绝。 */
+/* 巡航信号按 ownerId 注册和注销，同名注册替换旧实例。 */
 package net.shiroha233.roadweaver.api.outgoing;
 
 import java.util.List;

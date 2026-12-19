@@ -4,6 +4,10 @@
 
 ---
 
+## 2026-12-18 · B10、B16
+
+修复规划监听器排队与后端安装交错的遗漏，统一三份注册表与河流就绪重置注释。JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build`，预览契约 11 项、生命周期切换和独立验包通过。发布工作流已加入两套契约检查。跨仓进展见[任务清单](TASKS.md)。
+
 ## 2026-11-25 · 三维道路地图契约（1.3.0）
 
 1. **改动**：新增 `RoadOverlayApi`，提供真实三维坐标 `Point(x, y, z)`、`ROAD` / `BRIDGE` / `TUNNEL` / `CROSSING` 分类、不可变快照、单次输出顶点预算 `maxVertices` 与服务端权限判据 `isAllowed`。地图适配不依赖道路内部实现；原有 `WorldgenPreviewApi` 及存档格式保持不变。

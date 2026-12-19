@@ -1,8 +1,7 @@
 /* 文件职责：我们暴露给别的 mod 的规划生命周期订阅：注册/派发/注销监听器。 */
 package net.shiroha233.roadweaver.api.incoming;
 
-import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.ArrayDeque;
 
 import net.shiroha233.roadweaver.api.RoadWeaverApi;
 import net.shiroha233.roadweaver.api.RoadWeaverBackend;
@@ -39,8 +38,8 @@ import net.shiroha233.roadweaver.api.RoadWeaverBackend;
  */
 public final class PlanningLifecycleApi {
 
-    /** 后端尚未注入时排队的监听器。写入与遍历都在 CopyOnWriteArrayList 上，线程安全。 */
-    private static final List<PlanningLifecycleListener> PENDING = new CopyOnWriteArrayList<>();
+    /** 检查后端并入队与出队共用一把锁，调用外部后端时释放锁。 */
+    private static final ArrayDeque<PlanningLifecycleListener> PENDING = new ArrayDeque<>();
 
     private PlanningLifecycleApi() {
     }
@@ -58,12 +57,15 @@ public final class PlanningLifecycleApi {
         if (listener == null) {
             return false;
         }
-        RoadWeaverBackend b = RoadWeaverApi.backend();
-        if (b == null) {
-            PENDING.add(listener);
-            return true;
+        RoadWeaverBackend backend;
+        synchronized (PENDING) {
+            backend = RoadWeaverApi.backend();
+            if (backend == null) {
+                PENDING.add(listener);
+                return true;
+            }
         }
-        return deliver(b, listener);
+        return deliver(backend, listener);
     }
 
     /** 注销监听器。排队中的也一并移除。 */
@@ -71,7 +73,9 @@ public final class PlanningLifecycleApi {
         if (listener == null) {
             return;
         }
-        PENDING.remove(listener);
+        synchronized (PENDING) {
+            PENDING.remove(listener);
+        }
         RoadWeaverBackend b = RoadWeaverApi.backend();
         if (b == null) {
             return;
@@ -89,13 +93,17 @@ public final class PlanningLifecycleApi {
      * <p>补注册失败（后端抛异常）的监听器会被丢弃 —— 后端已经坏了，重试没有意义。</p>
      */
     public static void flushPending(RoadWeaverBackend backend) {
-        if (backend == null || PENDING.isEmpty()) {
-            return;
-        }
-        for (PlanningLifecycleListener listener : PENDING) {
+        while (backend != null) {
+            PlanningLifecycleListener listener;
+            synchronized (PENDING) {
+                // 上一个回调可能撤销其他订阅或卸载后端，剩余监听器留给当前会话。
+                if (backend != RoadWeaverApi.backend() || PENDING.isEmpty()) {
+                    return;
+                }
+                listener = PENDING.removeFirst();
+            }
             deliver(backend, listener);
         }
-        PENDING.clear();
     }
 
     /**
@@ -105,12 +113,16 @@ public final class PlanningLifecycleApi {
      * （即道路本体没装），这些回调永远不会触发。</p>
      */
     public static int pendingCount() {
-        return PENDING.size();
+        synchronized (PENDING) {
+            return PENDING.size();
+        }
     }
 
     /** 清空队列。仅测试用。 */
     public static void clearPendingForTest() {
-        PENDING.clear();
+        synchronized (PENDING) {
+            PENDING.clear();
+        }
     }
 
     private static boolean deliver(RoadWeaverBackend backend, PlanningLifecycleListener listener) {

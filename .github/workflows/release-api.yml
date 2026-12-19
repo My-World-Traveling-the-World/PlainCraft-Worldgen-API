@@ -15,7 +15,7 @@ jobs:
           java-version: '21'
           cache: gradle
       # 独立前置不配置道路本体，所以发布无需构建长城或河流。
-      - run: bash ./gradlew :api-fabric:build
+      - run: bash ./gradlew :api:check :api-fabric:build
       - name: Check tag matches the mod version
         id: artifact
         run: |

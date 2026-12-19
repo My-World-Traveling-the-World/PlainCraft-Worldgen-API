@@ -4,29 +4,13 @@
 
 ---
 
-## 1. 注册表文件头注释与重复注册实际行为不一致
+## 1. 注册表重复注册
 
-- **涉及文件**：
-  - `api/.../outgoing/ChunkyRuntimeRegistry.java`
-  - `api/.../outgoing/CruiseSignalsRegistry.java`
-  - `api/.../outgoing/GreatWallReadinessRegistry.java`
-- **现象**：三个文件首行文件职责注释均写为「`按 ownerId 注册/注销，重名直接拒绝`」，但 `register(...)` 方法的 Javadoc 明确写明「`重复注册同一 ownerId() 会覆盖旧的`」，且实现使用 `PROVIDERS.put(id, ...)` **静默覆盖**旧实例。
-- **对比**：`WorldgenPreviewApi.register(...)` 使用 `PROVIDERS.putIfAbsent(...)` 且重名不同实例会抛 `IllegalStateException`；`RoadOverlayApi.register(...)` 对不同实例也会抛 `IllegalStateException`。
-- **影响**：调用方若期望通过重名抛异常捕获冲突，在这三个注册表上不会触发异常而是直接覆盖。
+`ChunkyRuntimeRegistry`、`CruiseSignalsRegistry`、`GreatWallReadinessRegistry` 按同一 `ownerId` 替换实例。预览与地图注册表有各自的重复注册规则，接入前请查[接口参考](../api/reference.md)。
 
----
+## 2. 河流重置
 
-## 2. `RiverReadinessApi.reset()` Javadoc 与实现矛盾
-
-- **涉及文件**：`api/.../incoming/RiverReadinessApi.java`
-- **现象**：`reset()` 方法的第一句 Javadoc 写着「`清空就绪状态与监听器`」，但紧接着下一段写「`只清状态、不回调任何东西 —— 监听器注销由它们自己的生命周期负责`」，且实现体仅执行：
-  ```java
-  readyProviderId = null;
-  ```
-  **并未清空 `LISTENERS`**（`LISTENERS.clear()` 仅存在于 `clearListenersForTest()` 中）。
-- **实际行为**：在 `StreamsServerLifecycleMixin.stopServer` 通过 `RiverReadinessBroadcast.reset()` 清理状态时，**只清除 `readyProviderId`**，订阅者列表跨存档保留。这与 `RiverReadinessBroadcast.reset()` 的 Javadoc（「订阅方列表保持不动」）一致，但 `RiverReadinessApi.reset()` 的首句注释表述有误。
-
----
+`RiverReadinessApi.reset()` 清除就绪状态，跨世界监听器继续保留。订阅方自行控制注销时机。
 
 ## 3. 门面 `describe()` 方法未捕获 `ownerId()` 异常
 
@@ -40,16 +24,9 @@
 
 ---
 
-## 4. `PlanningLifecycleApi` 启动期刷新竞态窗口
+## 4. B10 生命周期订阅
 
-- **涉及文件**：`api/.../incoming/PlanningLifecycleApi.java` 与 `api/.../RoadWeaverApi.java`
-- **现象**：`RoadWeaverApi.installBackend(instance)` 先将 `volatile backend = instance`，随后调用 `PlanningLifecycleApi.flushPending(instance)`；而 `flushPending` 遍历 `PENDING`（`CopyOnWriteArrayList`）后调用 `PENDING.clear()`。与此同时，`addListener` 先读取 `RoadWeaverBackend b = RoadWeaverApi.backend()`，若看到 `b == null` 则执行 `PENDING.add(listener)`。
-- **潜在竞态窗口**：
-  1. 线程 A 在 `addListener` 中读到 `b == null` 后挂起；线程 B 执行 `installBackend` 完成 `flushPending` 并 `PENDING.clear()`；线程 A 恢复并执行 `PENDING.add(listener)`，导致该监听器永远滞留在 `PENDING` 中且不会被注入后端。
-  2. 线程 A 在 `flushPending` 遍历快照之后、`PENDING.clear()` 之前向 `PENDING` 写入监听器，随后会被 `PENDING.clear()` 一并清空而丢失。
-- **规避建议**：Fabric 模组 `onInitialize()` 通常在主线程串行执行，尽量避免从后台线程并发调用 `addListener` 与 `installBackend`。
-
----
+后端安装与监听入队交错时，旧版可能漏掉订阅。现在检查后端与入队共用临界区，按队首逐个交付，允许回调撤销剩余订阅。离线 `:api:lifecycleContractTest` 覆盖补注册时撤销、卸载、重新排队与重复安装。
 
 ## 5. `WorldgenPreviewApi` 与 `RoadOverlayApi` 缺少 `unregister()` 与异常兜底
 
@@ -81,17 +58,9 @@
 
 ---
 
-## 8. CI 发布工作流未执行 `:api:previewContractTest`
+## 8. B16 发布前检查
 
-- **涉及文件**：`.github/workflows/release-api.yml`（第 18 行）与 `api/build.gradle`（第 43 行）
-- **原因**：`api/build.gradle` 将 `previewContractTest` 挂接到了 `:api:check`，而 `.github/workflows/release-api.yml` 仅执行：
-  ```bash
-  bash ./gradlew :api-fabric:build
-  ```
-  `:api-fabric:build` 只会执行 `:api-fabric:check`（包含 `:api-fabric:verifyStandaloneApi`）以及 `:api:classes` / 编译前置，**不会自动触发 `:api:check` / `:api:previewContractTest`**。
-- **规避建议**：在本地验证或发版前，显式运行 `./gradlew :api:previewContractTest :api-fabric:build`（或 `./gradlew check build`）。
-
----
+发布工作流执行 `:api:check :api-fabric:build`，包含预览契约、规划生命周期契约及独立包检查。历史标签的归属仍需核对。
 
 ## 9. 其他契约消费现状备忘
 
