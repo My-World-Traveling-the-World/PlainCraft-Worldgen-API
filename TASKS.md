@@ -28,14 +28,14 @@
 
 ## 工程与发布
 
-- [ ] B14 核对跨维飞行恢复代码和旧渲染补丁的归属与入口，确认玩法需求后再启用。
+- [ ] B14 核对已启用飞行模组的跨维恢复入口。三份未安装的 TaCZ 可选补丁暂缓，不计当前待办。
 - [ ] B15 河流已移除固定代理，AutoTune 已支持构建参数指定实例。继续整理历史部署脚本、调试参数和其他仓的本机依赖。
 - [ ] B16 公共 API 发布工作流已接入 `:api:check`，包含预览和生命周期契约。待核对历史版本归属及缺少的标签。
 - [ ] B17 核查公开文档导航、页内锚点与图表渲染，复核历史提交中的敏感信息，按需补中文注释。
-- [ ] B18 单独确认第三方资源及暂缓项目归属、授权、历史分支与归档范围。变更授权、可见性和历史前由维护者决定。
+- [ ] B18 核对维护中项目的第三方资源归属、授权与历史分支。三份 TaCZ 可选项目已确定暂缓，Friends & Foes 稳定补丁已退出维护。变更授权、可见性和历史前由维护者决定。
 
 道路 A109、A110 和长城 W21–W26 的细项分别见 [道路清单](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered/blob/main/TASKS.md) 与 [长城清单](https://github.com/My-World-Traveling-the-World/PlainCraft-Great-Wall/blob/main/TASKS.md)。
 
 ## 客户端部署与维护范围
 
-2026 年 12 月 19 日已按启用清单部署河流、长城、道路、公共 API、Chunky、AutoTune 六包，并验证完整摘要。启用 JAR 仍为 524。四个未启用源码项目、四个已合入上游的补丁和两份道路对照源码见[安装盘点](docs/maintenance/installed-sources.md)。维护范围待维护者据清单确认，隔离服暂停。
+2026 年 12 月 19 日已按启用清单部署河流、长城、道路、公共 API、Chunky、AutoTune 六包，并验证完整摘要。启用 JAR 仍为 524。维护者已确认三份 TaCZ 项目为可选模组，暂缓处理。`plaincraft-friendsandfoes-stability` 停止维护，本地源码已由维护者删除并核实。当前三份未安装可选源码、四个已合入上游的补丁和两份道路对照源码见[安装盘点](docs/maintenance/installed-sources.md)。隔离服暂停。

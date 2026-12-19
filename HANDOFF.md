@@ -1,5 +1,9 @@
 # 世界生成 API 开发交接记录
 
+## 2026-12-19 维护范围确认
+
+维护者确认 `plaincraft-tacz-gunsmith-render-safety`、`plaincraft-tacz-pack-upgrader`、`plaincraft-wings-tacz-punchy-render-compat` 为未安装的可选模组，暂缓处理。`plaincraft-friendsandfoes-stability` 停止维护，本地源码已由维护者删除，本轮核实目录不存在。已同步任务清单与安装盘点。道路、长城及其联动任务继续按各仓清单处理，隔离服暂停。
+
 ## 2026-12-19 客户端部署
 
 北京时间 10 时 34 分，按维护者授权替换 WAYFARING 实例中已启用的本模组包，部署后完整 SHA-256 与构建产物一致。启用 JAR 总数仍为 524，其他文件的名称、大小及修改时间逐项一致。隔离服暂停，游戏启动和实际运行验证待安排。

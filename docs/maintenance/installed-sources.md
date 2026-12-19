@@ -2,16 +2,19 @@
 
 核对于北京时间 2026 年 12 月 19 日。对应用户指定的 WAYFARING 实例 `mods` 目录，直接启用的 JAR 共 524 个。按模组 ID 对照主源码元数据，并单独核对直接修改上游 JAR 的四个补丁工程。嵌套测试模组、历史备份和服务端烟测驱动均排除。
 
-## 当前未启用的源码
+## 当前未安装的可选源码
 
 | 源码目录 | 安装状态 | 用途与已有说明 |
 | --- | --- | --- |
-| `plaincraft-friendsandfoes-stability` | 已禁用 | 铜傀儡动画稳定补丁。补丁和 Friends & Foes 本体均保留 `.disabled` 文件 |
-| `plaincraft-tacz-gunsmith-render-safety` | 未安装 | TaCZ 枪械工作台渲染修复。README 已注明归档 |
-| `plaincraft-tacz-pack-upgrader` | 未安装 | TaCZ 枪包迁移工具。README 已注明归档 |
-| `plaincraft-wings-tacz-punchy-render-compat` | 未安装 | TaCZ / Punchy / Wings 历史兼容层。README 已注明归档 |
+| `plaincraft-tacz-gunsmith-render-safety` | 未安装 | TaCZ 枪械工作台渲染修复。维护者确认可选，暂缓处理 |
+| `plaincraft-tacz-pack-upgrader` | 未安装 | TaCZ 枪包迁移工具。维护者确认可选，暂缓处理 |
+| `plaincraft-wings-tacz-punchy-render-compat` | 未安装 | TaCZ / Punchy / Wings 历史兼容层。维护者确认可选，暂缓处理 |
 
-这四项保留现状。三份 TaCZ 项目已有归档说明，Friends & Foes 补丁随本体禁用。维护者可据此确认是否继续维护。当前未改变源码、仓库归档状态或安装状态。
+2026 年 12 月 19 日，维护者确认这三项暂不处理，不计当前开发、构建和部署待办。README 的既有归档标记保留作历史说明。
+
+## 已停止维护
+
+`plaincraft-friendsandfoes-stability` 停止维护，本地源码已由维护者手动删除，本轮核实目录已不存在。后续不再安排构建与部署。此前安装盘点记录补丁及 Friends & Foes 本体均为 `.disabled`，该记录保留作历史依据。
 
 ## 已生效的上游补丁
 
@@ -24,7 +27,7 @@
 
 ## 全部源码目录对照
 
-54 个顶层源码目录中，44 个有对应的直接启用模组，4 个补丁已合入上游包，4 个独立项目未启用，2 个道路旧源码目录用于对照。是否加载按文件状态与模组 ID 判定，当前构建是否与安装包逐字节相同需另查部署记录。
+下表当前保留 53 个源码目录，44 个有对应的直接启用模组，4 个补丁已合入上游包，3 个可选项目未安装，2 个道路旧源码目录用于对照。是否加载按文件状态与模组 ID 判定，当前构建是否与安装包逐字节相同需另查部署记录。
 
 | 源码目录 | 对应 ID 或用途 | 当前状态 |
 | --- | --- | --- |
@@ -47,7 +50,6 @@
 | `plaincraft-exploration-map-nostall` | `plaincraft_exploration_map_nostall` | 已启用 |
 | `plaincraft-exposure-lightroom-crash-fix` | `exposure` | 补丁已合入上游包 |
 | `plaincraft-fastmove-playeranimator-compat` | `plaincraft-fastmove-playeranimator-compat` | 已启用 |
-| `plaincraft-friendsandfoes-stability` | `plaincraft-friendsandfoes-stability` | 已禁用 |
 | `plaincraft-great-wall` | `plaincraft_great_wall` | 已启用 |
 | `plaincraft-height-6000-patch` | `plaincraft_height_6000_patch` | 已启用 |
 | `plaincraft-hyperspeed-lod-cruise` | `plaincraft_hyperspeed_lod_cruise` | 已启用 |
