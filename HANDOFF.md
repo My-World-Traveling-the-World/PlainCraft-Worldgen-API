@@ -2,9 +2,28 @@
 
 ## 2026-12-19 全仓外审复核与地图优先安排
 
-本轮复核清单见[道路仓统一实施清单](../roadweaver-next/docs/2026-12-19-audit-tasks.md)。监听安装、移除及重置的代际竞态纳入后续修复，仓外确定性探针已复现重置后旧通知仍可到达。
+本轮复核清单见[道路仓统一实施清单](../roadweaver-next/docs/2026-12-19-audit-tasks.md)。API-RACE-01/02 已完成，9 项确定性并发回归与完整公共 API 离线构建通过。
 
 隔离服保持暂停，开局严格执行河流 → 长城完成并发布保护 → 道路。当前实施道路、河流、长城与必要公共 API，其余生态问题仅保留审查记录。
+
+### 监听代际修复与验证
+
+生命周期订阅使用独立后端绑定。安装、替换及卸载后端时更新绑定，旧代理不再转发尚未通过有效性检查的事件。在途注册完成后发现绑定已失效，会向原后端补做撤销，避免注销先完成却遗留监听器。撤销后重新登记同一监听器不会被旧绑定的清理误删。后端部分注册后抛异常也会补撤销。
+
+河流就绪发布、重置及订阅认领在同一临界区核对代际。重置保留订阅，阻止旧快照继续向尚未认领的订阅投递。回调内可以注销、重置和发布新代通知。外部回调及后端操作全部在锁外，已经认领或通过绑定检查的回调允许结束，消费方的耗时或异步工作需核对自己的世界句柄。
+
+两项缺陷均先以确定性交错验证失败，再修复通过。日志分别为 `build/verification-api-race-red-20261219.log`、`build/verification-api-lifecycle-race-red-20261219.log` 与 `build/verification-api-generation-20261219.log`。JDK 21 离线执行下列命令成功，预览 11 项、并发 9 项、生命周期契约及独立包检查通过。故意抛异常的两项负例会产生警告日志。
+
+```powershell
+.\gradlew.bat :api:check :api:contractJar :api-fabric:build :api-fabric:devModJar :api-fabric:contractIntermediaryJar --offline --console=plain
+```
+
+已生成 `api/build/contract/roadweaver-api-contract-named.jar` 供下游复测，正式包位于 `api-fabric/build/libs/plaincraft-worldgen-api-1.3.0.jar`。本轮尚未部署客户端或运行游戏，跨仓回归由主线汇总。公开方法签名继续兼容现有调用方。
+
+| 本轮产物 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| named 契约包 | 50206 | `101FBA282EA8852AE23DB2B4D15350E06519F5F3824B8427DFACFF21F0D0DAB2` |
+| 正式公共 API 包 | 53950 | `0438AD13B0C155A67444507398AE7A8EAF006B8B7943416728705578146BA2B0` |
 
 
 ## 2026-12-19 道路与长城后续交付

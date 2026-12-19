@@ -1,38 +1,27 @@
 /* 文件职责：我们暴露给别的 mod 的河流就绪订阅：注册/通知/注销监听器。 */
 package net.shiroha233.roadweaver.api.incoming;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * 「河流就绪」事件总线：河流 mod 广播，依赖河流的 mod 订阅。
+ * 河流就绪事件总线，由河流模组发布，长城等消费方订阅。
  *
- * <h2>为什么这个事件不经过 RoadWeaver 的后端</h2>
- *
- * <p>「河流就绪」的<b>提供方是河流 mod（streams），消费方是长城</b>，道路只是这个契约
- * 的宿主（契约 jar 由道路的 Jar-in-Jar 提供），<b>它不参与触发时机</b>。</p>
- *
- * <p>这一点是踩过的坑：改造前 {@code PlanningLifecycleApi.onRiversPrewarmed} 由道路
- * 在「结构扫描之后」的河流步骤里触发，而那时长城早已自己预热完毕，事件被幂等吞掉；
- * 真正管用的是 streams 里一条 {@code Class.forName} 硬编码直连。把事件留在道路后端上
- * 会同时继承两个问题：触发时机不对，以及「道路后端尚未注入时注册会丢」。</p>
- *
- * <p>所以这里用 <b>api 模块内的静态注册表</b>，不依赖 {@code RoadWeaverBackend}：
- * api 模块由 {@code depends} 保证先于所有消费方加载，注册表一定先于任何
- * {@code addListener} 调用存在，不存在「后端没准备好」这个状态。</p>
- *
- * <h2>晚订阅也能拿到</h2>
- *
- * <p>已就绪之后再 {@link #addListener} 的监听器会<b>立即补一次</b>回调。Fabric 不保证
- * 各 mod 的初始化顺序，长城完全可能比河流晚注册；不做补发就会重现「以为注册了其实
- * 永远等不到」那类静默失效。</p>
+ * <p>注册表由独立公共 API 提供，不依赖道路后端。已就绪时登记的监听器会补发当前
+ * 通知，避免消费方初始化较晚而错过事件。每次发布和重置独立换代，尚未认领的旧通知
+ * 随之失效。回调在锁外执行，消费方需为耗时或异步工作校验自己的世界句柄。</p>
  */
 public final class RiverReadinessApi {
 
-    private static final List<RiverReadinessListener> LISTENERS = new CopyOnWriteArrayList<>();
+    private static final Object LOCK = new Object();
+    private static final List<Subscription> LISTENERS = new ArrayList<>();
+    private static final System.Logger LOGGER = System.getLogger(RiverReadinessApi.class.getName());
 
     /** 非 {@code null} 表示已经有提供方报告过就绪；用于给晚订阅者补发。 */
     private static volatile String readyProviderId;
+
+    /** 每次发布或重置均换代，已截取但尚未认领的旧回调随之失效。 */
+    private static long generation;
 
     private RiverReadinessApi() {
     }
@@ -46,10 +35,16 @@ public final class RiverReadinessApi {
         if (listener == null) {
             return false;
         }
-        LISTENERS.add(listener);
-        String provider = readyProviderId;
+        Subscription subscription = new Subscription(listener);
+        String provider;
+        long publishedGeneration;
+        synchronized (LOCK) {
+            LISTENERS.add(subscription);
+            provider = readyProviderId;
+            publishedGeneration = generation;
+        }
         if (provider != null) {
-            notifyOne(listener, provider);
+            notifyOne(subscription, provider, publishedGeneration);
         }
         return true;
     }
@@ -59,7 +54,15 @@ public final class RiverReadinessApi {
         if (listener == null) {
             return;
         }
-        LISTENERS.remove(listener);
+        synchronized (LOCK) {
+            for (Subscription subscription : LISTENERS) {
+                if (listener.equals(subscription.listener)) {
+                    subscription.active = false;
+                    LISTENERS.remove(subscription);
+                    return;
+                }
+            }
+        }
     }
 
     /** 河流是否已就绪（至少有一个提供方报告过，且此后没有 {@link #reset()}）。 */
@@ -74,7 +77,9 @@ public final class RiverReadinessApi {
 
     /** 当前监听器数量（诊断用）。 */
     public static int listenerCount() {
-        return LISTENERS.size();
+        synchronized (LOCK) {
+            return LISTENERS.size();
+        }
     }
 
     /**
@@ -90,10 +95,16 @@ public final class RiverReadinessApi {
      */
     public static int markReady(String providerId) {
         String id = (providerId == null || providerId.isEmpty()) ? "unknown" : providerId;
-        readyProviderId = id;
+        List<Subscription> subscriptions;
+        long publishedGeneration;
+        synchronized (LOCK) {
+            readyProviderId = id;
+            publishedGeneration = ++generation;
+            subscriptions = List.copyOf(LISTENERS);
+        }
         int notified = 0;
-        for (RiverReadinessListener listener : LISTENERS) {
-            if (notifyOne(listener, id)) {
+        for (Subscription subscription : subscriptions) {
+            if (notifyOne(subscription, id, publishedGeneration)) {
                 notified++;
             }
         }
@@ -103,25 +114,49 @@ public final class RiverReadinessApi {
     /**
      * 世界卸载或测试重置时清除就绪状态，保留跨世界订阅。
      *
-     * <p>只清状态、<b>不</b>回调任何东西 —— 监听器注销由它们自己的生命周期负责。</p>
+     * <p>只清状态，不发新通知。已截取而尚未认领的旧通知作废，已经认领并开始执行的
+     * 回调允许结束；调用者仍需按自己的世界句柄校验耗时或异步工作。</p>
      */
     public static void reset() {
-        readyProviderId = null;
+        synchronized (LOCK) {
+            readyProviderId = null;
+            generation++;
+        }
     }
 
     /** 清空监听器。仅测试用。 */
     public static void clearListenersForTest() {
-        LISTENERS.clear();
-        readyProviderId = null;
+        synchronized (LOCK) {
+            for (Subscription subscription : LISTENERS) subscription.active = false;
+            LISTENERS.clear();
+            readyProviderId = null;
+            generation++;
+        }
     }
 
-    private static boolean notifyOne(RiverReadinessListener listener, String providerId) {
+    private static boolean notifyOne(Subscription subscription, String providerId, long publishedGeneration) {
+        synchronized (LOCK) {
+            if (!subscription.active || generation != publishedGeneration
+                    || subscription.notifiedGeneration == publishedGeneration) return false;
+            subscription.notifiedGeneration = publishedGeneration;
+        }
         try {
-            listener.onRiversReady(providerId);
+            // 外部回调在锁外执行，允许其中注销、重置或转交其他线程。
+            subscription.listener.onRiversReady(providerId);
             return true;
-        } catch (RuntimeException | LinkageError ignored) {
-            // 一个订阅方坏掉不能连累其它订阅方，更不能让广播方失败。
+        } catch (RuntimeException | LinkageError failure) {
+            LOGGER.log(System.Logger.Level.WARNING, "河流就绪监听器执行失败，继续通知其他订阅方", failure);
             return false;
+        }
+    }
+
+    private static final class Subscription {
+        final RiverReadinessListener listener;
+        boolean active = true;
+        long notifiedGeneration = Long.MIN_VALUE;
+
+        Subscription(RiverReadinessListener listener) {
+            this.listener = listener;
         }
     }
 }

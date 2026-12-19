@@ -38,7 +38,7 @@
 
 | 方法签名 | 参数与返回值 | 说明 |
 | --- | --- | --- |
-| `public static void installBackend(RoadWeaverBackend instance)` | `instance`：后端实现，`null` 表示卸载 | **仅由 RoadWeaver 实现在初始化时调用**，外部 mod 不得调用；非 `null` 时触发 `PlanningLifecycleApi.flushPending(instance)` |
+| `public static void installBackend(RoadWeaverBackend instance)` | `instance`：后端实现，`null` 表示卸载 | **仅由 RoadWeaver 实现调用**，外部 mod 不得调用；安装、替换及卸载均触发 `PlanningLifecycleApi.flushPending(instance)` 更新有效订阅的绑定 |
 | `public static RoadWeaverBackend backend()` | 返回当前 `RoadWeaverBackend` 或 `null` | 内部/门面读取当前 `volatile` 后端引用 |
 | `public static boolean isAvailable()` | 返回 `true` 当且仅当后端已注入且 `b.isAvailable()` 为 `true` | 外部 mod 用于软依赖前置判定 |
 | `public static Set<String> capabilities()` | 返回不可变能力名集合；无后端或后端返回 `null` 时返回 `Collections.emptySet()` | 返回 `Collections.unmodifiableSet(...)` |
@@ -131,12 +131,12 @@
 | 方法签名 | 说明与返回值 |
 | --- | --- |
 | `public static boolean addListener(PlanningLifecycleListener listener)` | `listener == null` 返回 `false`；后端未注入（`backend == null`）时加入内部待注册队列并返回 `true`；后端已注入时立即向后端注册，仅当后端抛 `RuntimeException \| LinkageError` 时返回 `false` |
-| `public static void removeListener(PlanningLifecycleListener listener)` | `listener == null` 直接返回；同时从排队队列与已注入后端中移除；后端异常忽略 |
-| `public static void flushPending(RoadWeaverBackend backend)` | **内部用**，由 `RoadWeaverApi.installBackend` 调用；逐个取出监听器补注册，后端变化时停止（补注册失败的监听器会被丢弃） |
-| `public static int pendingCount()` | **内部诊断/测试用**，返回当前排队中的监听器数量（正常接入下注入后应为 `0`） |
+| `public static void removeListener(PlanningLifecycleListener listener)` | `listener == null` 直接返回；使一份匹配订阅失效，并从原后端撤销对应绑定；在途注册结束后补做撤销，后端异常记录警告 |
+| `public static void flushPending(RoadWeaverBackend backend)` | **内部用**，由 `RoadWeaverApi.installBackend` 调用；仅处理当前后端，替换时迁移有效订阅，卸载时恢复待绑定，注册失败的当前订阅会被撤销 |
+| `public static int pendingCount()` | **内部诊断/测试用**，返回等待绑定的监听器数量，已绑定及正在注册的订阅不计入 |
 | `public static void clearPendingForTest()` | **仅测试用**，清空排队队列 |
 
-- **并发注册**。登记前的后端检查与入队在同一临界区完成。补注册在锁外调用当前后端，每次出队前重新核对后端身份。
+- **并发注册**。每次后端绑定使用独立代理，注销和替换使旧代理失效。外部后端与回调在锁外执行，允许重入。已经通过绑定有效性检查的回调可以结束，消费方需为耗时或异步工作校验自己的世界句柄。
 - **生态调用方**：`streams-reflowing-src` 中的 `PlainCraftRoadWeaverBridge` 订阅初始生成开始/结束以切换采样加强档。
 
 ---
@@ -221,11 +221,11 @@
 | `public static boolean isReady()` | 是否已有提供方报告过就绪且此后未调用 `reset()` |
 | `public static String readyProviderId()` | 最近一次报告就绪的提供方 ID；未就绪时为 `null` |
 | `public static int listenerCount()` | 当前已注册监听器数量 |
-| `public static int markReady(String providerId)` | **供 `RiverReadinessBroadcast` 内部转发**：`providerId` 为 `null` 或空串时规范化为 `"unknown"`，写入 `readyProviderId`，不做幂等抑制地通知全部监听器，返回成功通知数 |
-| `public static void reset()` | 仅将 `readyProviderId` 重置为 `null`，保留订阅列表 |
+| `public static int markReady(String providerId)` | **供 `RiverReadinessBroadcast` 内部转发**：`providerId` 为 `null` 或空串时规范化为 `"unknown"`，写入 `readyProviderId` 并换代，通知有效订阅并返回成功通知数；每次独立发布均可通知，旧代未认领通知随之失效 |
+| `public static void reset()` | 清除 `readyProviderId` 并换代，保留订阅列表，使尚未认领的旧通知失效 |
 | `public static void clearListenersForTest()` | **仅测试用**：同时清空 `LISTENERS` 与 `readyProviderId` |
 
-- **线程与异常**：基于 `CopyOnWriteArrayList` 与 `volatile String readyProviderId`；通知单个监听器时捕获 `RuntimeException | LinkageError`，互不影响，也不影响广播方。
+- **线程与异常**。登记、发布、重置及通知认领在同一临界区核对，每份订阅对同一发布代最多认领一次。回调在锁外执行，已经认领的回调可以结束，消费方需核对自己的世界句柄。单个监听器的 `RuntimeException | LinkageError` 记录警告并继续通知其他订阅方。
 - **生态调用方**：`plaincraft-great-wall` 的 `RoadWeaverLifecycleBridge`。
 
 ---

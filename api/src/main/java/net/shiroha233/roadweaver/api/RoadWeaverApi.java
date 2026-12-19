@@ -67,13 +67,8 @@ public final class RoadWeaverApi {
      */
     public static void installBackend(RoadWeaverBackend instance) {
         backend = instance;
-        if (instance != null) {
-            // 把「后端未就绪时先排队」的 lifecycle 监听器补注册进来。
-            // 存在这个队列的原因：Fabric 的 depends 只保证契约 mod 先加载，
-            // **不保证本 mod 的 onInitialize 早于别人的** —— 实测长城比我早 3 秒，
-            // 旧实现下它的回调会静默丢失。
-            net.shiroha233.roadweaver.api.incoming.PlanningLifecycleApi.flushPending(instance);
-        }
+        // 安装、替换和卸载都更新订阅绑定；外部后端在注册表锁外调用。
+        net.shiroha233.roadweaver.api.incoming.PlanningLifecycleApi.flushPending(instance);
     }
 
     /** 当前注入的后端，可能为 {@code null}。内部用。 */

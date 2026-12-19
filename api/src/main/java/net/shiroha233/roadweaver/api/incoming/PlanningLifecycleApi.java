@@ -1,15 +1,16 @@
 /* 文件职责：我们暴露给别的 mod 的规划生命周期订阅：注册/派发/注销监听器。 */
 package net.shiroha233.roadweaver.api.incoming;
 
-import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.shiroha233.roadweaver.api.RoadWeaverApi;
 import net.shiroha233.roadweaver.api.RoadWeaverBackend;
 
 /**
- * 注册初始生成阶段回调。
+ * 注册初始生成阶段回调，并在道路后端安装或替换时绑定有效订阅。
  *
- * <p>用法（在自己的 mod 初始化里）：</p>
+ * <p>在模组初始化时登记监听器：</p>
  * <pre>
  * PlanningLifecycleApi.addListener(new PlanningLifecycleListener() {
  *     &#64;Override public void onInitialGenerationStart() { ... }
@@ -17,29 +18,15 @@ import net.shiroha233.roadweaver.api.RoadWeaverBackend;
  * });
  * </pre>
  *
- * <h2>注册时机：为什么允许「后端还没注入」时先排队</h2>
- *
- * <p><b>这是一个真实踩过的坑。</b>Fabric 的 {@code depends} 只保证<b>契约 mod</b>
- * （{@code roadweaver_api}）先加载，<b>不保证 RoadWeaver 自己的 {@code onInitialize}
- * 早于别人的</b>。实测某局：</p>
- * <pre>
- * 10:47:47  [GreatWall] Common entrypoint loaded      ← 长城先跑
- * 10:47:50  Initializing RoadWeaver (Fabric)          ← 道路 3 秒后才注入后端
- * 10:47:51  lifecycle listener registered (total=1)   ← 只有 streams 注册上
- * </pre>
- * <p>长城早 3 秒，那时 {@code backend} 还是 {@code null}，旧实现直接返回
- * {@code false} → 调用方吞掉返回值 → <b>回调静默丢失</b>，河流预热再也不会触发。
- * 这类「以为注册了其实没注册」的失效最难排查。</p>
- *
- * <p>现在改成：后端未就绪时<b>先排队</b>，等 RoadWeaver 调
- * {@link RoadWeaverApi#installBackend} 时由 {@link #flushPending} 补注册。
- * 排队是 api 模块自己做的 —— 它由 {@code depends} 保证先于任何消费方加载，
- * 所以队列一定先于所有 {@code addListener} 调用存在。</p>
+ * <p>Fabric 对契约前置的依赖不能保证道路后端先于消费方初始化，因此后端缺席时保留
+ * 订阅，安装时补注册，卸载时恢复待绑定状态。替换后端会迁移有效订阅，旧绑定随之失效。
+ * 外部后端和监听器始终在注册表锁外执行，支持回调中注销或重新绑定。</p>
  */
 public final class PlanningLifecycleApi {
 
-    /** 检查后端并入队与出队共用一把锁，调用外部后端时释放锁。 */
-    private static final ArrayDeque<PlanningLifecycleListener> PENDING = new ArrayDeque<>();
+    private static final Object LOCK = new Object();
+    private static final List<Subscription> SUBSCRIPTIONS = new ArrayList<>();
+    private static final System.Logger LOGGER = System.getLogger(PlanningLifecycleApi.class.getName());
 
     private PlanningLifecycleApi() {
     }
@@ -57,80 +44,167 @@ public final class PlanningLifecycleApi {
         if (listener == null) {
             return false;
         }
-        RoadWeaverBackend backend;
-        synchronized (PENDING) {
-            backend = RoadWeaverApi.backend();
-            if (backend == null) {
-                PENDING.add(listener);
-                return true;
-            }
+        Delivery delivery;
+        synchronized (LOCK) {
+            Subscription subscription = new Subscription(listener);
+            SUBSCRIPTIONS.add(subscription);
+            RoadWeaverBackend backend = RoadWeaverApi.backend();
+            delivery = backend == null ? null : attach(subscription, backend);
         }
-        return deliver(backend, listener);
+        return delivery == null || deliver(delivery);
     }
 
-    /** 注销监听器。排队中的也一并移除。 */
+    /** 注销一份匹配订阅；尚未通过绑定有效性检查的回调失效，已经通过的回调允许结束。 */
     public static void removeListener(PlanningLifecycleListener listener) {
         if (listener == null) {
             return;
         }
-        synchronized (PENDING) {
-            PENDING.remove(listener);
+        Delivery delivery = null;
+        synchronized (LOCK) {
+            for (Subscription subscription : SUBSCRIPTIONS) {
+                if (listener.equals(subscription.listener)) {
+                    subscription.active = false;
+                    SUBSCRIPTIONS.remove(subscription);
+                    delivery = subscription.delivery;
+                    break;
+                }
+            }
         }
-        RoadWeaverBackend b = RoadWeaverApi.backend();
-        if (b == null) {
-            return;
-        }
-        try {
-            b.removeLifecycleListener(listener);
-        } catch (RuntimeException | LinkageError ignored) {
-        }
+        if (delivery != null) detach(delivery);
     }
 
     /**
      * 把排队中的监听器补注册进后端。<b>内部用</b>，由
      * {@link RoadWeaverApi#installBackend} 在后端注入后调用，消费方不要自己调。
      *
-     * <p>补注册失败（后端抛异常）的监听器会被丢弃 —— 后端已经坏了，重试没有意义。</p>
+     * <p>后端切换时迁移有效订阅，旧后端的代理立即失效。在途注册结束后会补做撤销，
+     * 防止注销先于实际注册完成而泄漏。外部后端始终在注册表锁外调用。</p>
      */
     public static void flushPending(RoadWeaverBackend backend) {
-        while (backend != null) {
-            PlanningLifecycleListener listener;
-            synchronized (PENDING) {
-                // 上一个回调可能撤销其他订阅或卸载后端，剩余监听器留给当前会话。
-                if (backend != RoadWeaverApi.backend() || PENDING.isEmpty()) {
-                    return;
+        List<Delivery> detached = new ArrayList<>();
+        List<Delivery> pending = new ArrayList<>();
+        synchronized (LOCK) {
+            if (backend != RoadWeaverApi.backend()) return;
+            for (Subscription subscription : SUBSCRIPTIONS) {
+                Delivery previous = subscription.delivery;
+                if (previous != null && previous.backend != backend) {
+                    subscription.delivery = null;
+                    detached.add(previous);
                 }
-                listener = PENDING.removeFirst();
+                if (subscription.delivery == null && backend != null) {
+                    pending.add(attach(subscription, backend));
+                }
             }
-            deliver(backend, listener);
         }
+        for (Delivery delivery : detached) detach(delivery);
+        for (Delivery delivery : pending) deliver(delivery);
     }
 
     /**
-     * 当前排队中的监听器数量。<b>内部用</b>，供诊断与测试。
+     * 当前等待后端绑定的监听器数量，不含已绑定或正在注册的项。内部诊断用。
      *
      * <p>正常应为 {@code 0}；若长期大于 0，说明 RoadWeaver 没有注入后端
      * （即道路本体没装），这些回调永远不会触发。</p>
      */
     public static int pendingCount() {
-        synchronized (PENDING) {
-            return PENDING.size();
+        synchronized (LOCK) {
+            int pending = 0;
+            for (Subscription subscription : SUBSCRIPTIONS) {
+                if (subscription.delivery == null) pending++;
+            }
+            return pending;
         }
     }
 
     /** 清空队列。仅测试用。 */
     public static void clearPendingForTest() {
-        synchronized (PENDING) {
-            PENDING.clear();
+        synchronized (LOCK) {
+            SUBSCRIPTIONS.removeIf(subscription -> {
+                if (subscription.delivery != null) return false;
+                subscription.active = false;
+                return true;
+            });
         }
     }
 
-    private static boolean deliver(RoadWeaverBackend backend, PlanningLifecycleListener listener) {
+    private static Delivery attach(Subscription subscription, RoadWeaverBackend backend) {
+        Delivery delivery = new Delivery(subscription, backend);
+        subscription.delivery = delivery;
+        return delivery;
+    }
+
+    private static boolean deliver(Delivery delivery) {
+        if (!delivery.isCurrent()) return true;
         try {
-            backend.addLifecycleListener(listener);
-            return true;
-        } catch (RuntimeException | LinkageError e) {
-            return false;
+            delivery.backend.addLifecycleListener(delivery);
+        } catch (RuntimeException | LinkageError failure) {
+            boolean failedCurrent;
+            synchronized (LOCK) {
+                failedCurrent = delivery.subscription.active && delivery.subscription.delivery == delivery
+                        && delivery.backend == RoadWeaverApi.backend();
+                if (failedCurrent) {
+                    delivery.subscription.active = false;
+                    SUBSCRIPTIONS.remove(delivery.subscription);
+                }
+            }
+            detach(delivery);
+            LOGGER.log(System.Logger.Level.WARNING, "规划生命周期监听器注册失败", failure);
+            return !failedCurrent;
+        }
+        if (!delivery.isCurrent()) detach(delivery);
+        return true;
+    }
+
+    private static void detach(Delivery delivery) {
+        try {
+            delivery.backend.removeLifecycleListener(delivery);
+        } catch (RuntimeException | LinkageError failure) {
+            // 后端拒绝删除时代理仍已失效，不会转发后续事件。
+            LOGGER.log(System.Logger.Level.WARNING, "规划生命周期监听器撤销失败，旧代理保持失效", failure);
+        }
+    }
+
+    private static final class Subscription {
+        final PlanningLifecycleListener listener;
+        boolean active = true;
+        Delivery delivery;
+
+        Subscription(PlanningLifecycleListener listener) {
+            this.listener = listener;
+        }
+    }
+
+    /** 每次后端绑定使用独立代理，使迟到注册与重加同一监听器互不干扰。 */
+    private static final class Delivery implements PlanningLifecycleListener {
+        final Subscription subscription;
+        final RoadWeaverBackend backend;
+
+        Delivery(Subscription subscription, RoadWeaverBackend backend) {
+            this.subscription = subscription;
+            this.backend = backend;
+        }
+
+        boolean isCurrent() {
+            synchronized (LOCK) {
+                return subscription.active && subscription.delivery == this
+                        && backend == RoadWeaverApi.backend();
+            }
+        }
+
+        @Override
+        @Deprecated
+        public void onRiversPrewarmed() {
+            if (isCurrent()) subscription.listener.onRiversPrewarmed();
+        }
+
+        @Override
+        public void onInitialGenerationStart() {
+            if (isCurrent()) subscription.listener.onInitialGenerationStart();
+        }
+
+        @Override
+        public void onInitialGenerationEnd(InitialGenerationSummary summary) {
+            if (isCurrent()) subscription.listener.onInitialGenerationEnd(summary);
         }
     }
 }

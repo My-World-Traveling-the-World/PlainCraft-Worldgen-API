@@ -45,4 +45,9 @@ tasks.register('lifecycleContractTest', JavaExec) {
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'net.shiroha233.roadweaver.api.incoming.PlanningLifecycleContractTest'
 }
-tasks.named('check') { dependsOn 'previewContractTest', 'lifecycleContractTest' }
+tasks.register('readinessRaceContractTest', JavaExec) {
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'net.shiroha233.roadweaver.api.incoming.ReadinessRaceContractTest'
+}
+tasks.named('check') { dependsOn 'previewContractTest', 'lifecycleContractTest', 'readinessRaceContractTest' }
