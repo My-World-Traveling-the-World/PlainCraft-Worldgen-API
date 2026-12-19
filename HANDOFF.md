@@ -10,6 +10,8 @@
 
 回滚旧包收于工作区 `_audit/client-mod-deploy-20261219-103455/previous-six.zip`，同目录 `manifest.json` 记录六包前后摘要及安装核对。备份位于客户端 `mods` 之外。按当前启用清单更新，保留禁用和缺席项目。
 
+道路 A110 与长城 W21 后续增量在 10 时 48 分重新部署，其他四包沿用本次部署。完整六包摘要合并核对见工作区 `_audit/client-mod-deploy-20261219-104822/verification.json`。源码安装及维护范围见[清单](docs/maintenance/installed-sources.md)。
+
 > 本文档保留仓库历史迭代的技术决策、验证范围与回归记录；面向外部接入者的公开开发指南请参阅 [文档中心](docs/README.md) 与 [本地构建与验证](docs/development/building.md)。
 
 ---
