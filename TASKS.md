@@ -35,3 +35,7 @@
 - [ ] B18 单独确认第三方资源及暂缓项目归属、授权、历史分支与归档范围。变更授权、可见性和历史前由维护者决定。
 
 道路 A109、A110 和长城 W21–W26 的细项分别见 [道路清单](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered/blob/main/TASKS.md) 与 [长城清单](https://github.com/My-World-Traveling-the-World/PlainCraft-Great-Wall/blob/main/TASKS.md)。
+
+## 客户端部署与维护范围
+
+2026 年 12 月 19 日已按启用清单部署河流、长城、道路、公共 API、Chunky、AutoTune 六包，并验证完整摘要。启用 JAR 仍为 524。四个未启用源码项目、四个已合入上游的补丁和两份道路对照源码见[安装盘点](docs/maintenance/installed-sources.md)。维护范围待维护者据清单确认，隔离服暂停。

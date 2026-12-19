@@ -33,3 +33,5 @@
 - [版本更新记录](../CHANGELOG.md)
 - [贡献指南](../CONTRIBUTING.md)
 - [安全策略](../SECURITY.md)
+
+- [本地源码与整合包启用清单](maintenance/installed-sources.md)
