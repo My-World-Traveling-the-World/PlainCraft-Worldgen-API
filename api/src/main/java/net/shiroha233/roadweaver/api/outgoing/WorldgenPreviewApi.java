@@ -6,7 +6,10 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** 远景只消费已存在的计划，不能因查询而生成区块、读盘或启动规划。 */
+/**
+ * 远景只消费已存在的计划，不能因查询而生成区块、读盘或启动规划。
+ * 提供方随模组初始化注册并保留到进程结束，每次查询根据传入的世界句柄选择当前计划。
+ */
 public final class WorldgenPreviewApi {
     public enum State { UNAVAILABLE, EMPTY, READY }
     public enum Fidelity { GEOMETRY, BLOCKS }
@@ -26,7 +29,7 @@ public final class WorldgenPreviewApi {
         public static Chunk unavailable() { return new Chunk(State.UNAVAILABLE,Fidelity.BLOCKS,"",List.of()); }
     }
     @FunctionalInterface public interface Provider {
-        /** world必须是当前世界句柄；不允许按种子或显示名跨存档借用。 */
+        /** world 必须是当前世界句柄；无当前计划时返回不可用快照，查询异常由调用方处理。 */
         Chunk peek(Object world, int chunkX, int chunkZ);
     }
     @FunctionalInterface public interface Listener {
@@ -37,11 +40,13 @@ public final class WorldgenPreviewApi {
     private static final CopyOnWriteArrayList<Listener> LISTENERS = new CopyOnWriteArrayList<>();
     private static final System.Logger LOGGER=System.getLogger("plaincraft-worldgen-api");
     private WorldgenPreviewApi() {}
+    /** 同实例可重复注册；同标识的其他实例会抛异常，避免模组之间覆盖提供方。 */
     public static void register(String id, Provider provider) {
         Objects.requireNonNull(id);Objects.requireNonNull(provider);
         var previous = PROVIDERS.putIfAbsent(id,provider);
         if (previous != null && previous != provider) throw new IllegalStateException("远景提供方重复："+id);
     }
+    /** 未注册时返回不可用；已注册提供方的异常和无效返回值会向调用方传播。 */
     public static Chunk peek(String id,Object world,int chunkX,int chunkZ) {
         var provider=PROVIDERS.get(id);
         return provider == null ? Chunk.unavailable() : Objects.requireNonNull(provider.peek(world,chunkX,chunkZ));

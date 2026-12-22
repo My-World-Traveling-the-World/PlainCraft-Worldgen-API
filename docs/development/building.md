@@ -13,7 +13,7 @@
 
 | 子模块 | 职责 |
 | --- | --- |
-| `:api` | 维护 `net.shiroha233.roadweaver.api.*` 公开契约源码与离线契约测试 `WorldgenPreviewContractTest`；禁止引入任何非 `api` 内部包 |
+| `:api` | 维护 `net.shiroha233.roadweaver.api.*` 公开契约源码与预览、生命周期、并发三套离线契约测试；禁止引入任何非 `api` 内部包 |
 | `:api-fabric` | 通过 Shadow + Loom `remapJar` 将 `:api` 打包为可独立安装的 Fabric Mod（Mod ID `roadweaver_api`），内含 `LICENSE` 与 `fabric.mod.json` |
 
 ---
@@ -23,13 +23,13 @@
 ### 一键完整构建与测试（推荐）
 
 ```bash
-./gradlew :api:previewContractTest :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar :api-fabric:build --console=plain
+./gradlew :api:check :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar :api-fabric:build --console=plain
 ```
 
 Windows PowerShell：
 
 ```powershell
-.\gradlew.bat :api:previewContractTest :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar :api-fabric:build --console=plain
+.\gradlew.bat :api:check :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar :api-fabric:build --console=plain
 ```
 
 ### 各任务职责与输出产物
@@ -40,7 +40,10 @@ Windows PowerShell：
 | `:api-fabric:devModJar` | 合并 `:api` 与 `:api-fabric` 资源（含 `fabric.mod.json`） | `api-fabric/build/contract/roadweaver-api-fabric-devmod.jar`<br>供下游开发环境 `modLocalRuntime`（`runClient` / `runServer` / `runGameTest`）加载 |
 | `:api-fabric:contractIntermediaryJar` | 复制 `:api-fabric:remapJar` 产物到无版本号路径 | `api-fabric/build/contract/roadweaver-api-intermediary.jar`<br>供 `intermediary` 源码工程（如 `tanshugetrees`）及生产映射烟测使用 |
 | `:api-fabric:build` | 执行 `shadowJar` → `remapJar` → `check`（包含 `verifyStandaloneApi`） | `api-fabric/build/libs/plaincraft-worldgen-api-1.3.0.jar`<br>放入整合包 `mods/` 的最终发行成品 |
-| `:api:previewContractTest` | 通过 `JavaExec` 直接运行 `WorldgenPreviewContractTest.main()` | 离线验证 `WorldgenPreviewApi` 与 `RoadOverlayApi` 共 11 项不变量，输出 `PREVIEW-CONTRACT PASS tests=11` |
+| `:api:check` | 执行预览、生命周期与并发三套离线契约 | 当前由下列三个 `JavaExec` 任务执行实际行为校验 |
+| `:api:previewContractTest` | 直接运行 `WorldgenPreviewContractTest.main()` | 预览、地图、负载快照及就绪枚举合计 36 个校验点，输出 `PREVIEW-CONTRACT PASS checks=36`，计数来自实际成功断言 |
+| `:api:lifecycleContractTest` | 直接运行 `PlanningLifecycleContractTest.main()` | 验证回调内切换后端、撤销与补注册，输出 `LIFECYCLE-CONTRACT PASS` |
+| `:api:readinessRaceContractTest` | 直接运行 `ReadinessRaceContractTest.main()` | 显式屏障驱动 9 个并发与重入场景，输出 `READINESS-RACE-CONTRACT PASS tests=9` |
 | `:api-fabric:verifyStandaloneApi` | 由 `gradle/standalone-api.gradle` 挂接到 `:api-fabric:check` | 校验发行包结构与元数据纯净度，输出 `[API-STANDALONE] PASS plaincraft-worldgen-api-1.3.0.jar` |
 
 ---
@@ -65,4 +68,4 @@ Windows PowerShell：
 - 校验 `api-fabric/build/libs/plaincraft-worldgen-api-${GITHUB_REF_NAME#v}.jar` 存在，并创建对应 GitHub Release。
 
 > [!NOTE]
-> `:api:check` 同时执行 `:api:previewContractTest` 与 `:api:lifecycleContractTest`。本地可用相同任务组合复验。
+> `:api:check` 同时执行预览、生命周期与并发三套离线契约。本地可用相同任务组合复验，依赖已缓存时可以添加 `--offline`。预期监听器异常会输出警告，契约继续验证后续通知及清理结果。

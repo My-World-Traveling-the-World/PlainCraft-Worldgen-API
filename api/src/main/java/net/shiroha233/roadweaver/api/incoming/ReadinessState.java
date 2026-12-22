@@ -1,4 +1,4 @@
-/* 文件职责：区域就绪的三态（可开始 / 应等待 / 未请求）——「不知道」不等于「可以开始」。 */
+/* 文件职责：表示区域规划的五种状态，并提供已就绪与继续等待的独立判定。 */
 package net.shiroha233.roadweaver.api.incoming;
 /**
  * 规划区域的就绪状态。
@@ -20,10 +20,10 @@ public enum ReadinessState {
     /** 被前置条件挡住（如长城预热未完成、Chunky 独占期）。 */
     BLOCKED,
 
-    /** RoadWeaver 不可用或状态未知 —— 调用方应按「不阻塞」处理。 */
+    /** RoadWeaver 不可用或状态未知，调用方按各自缺失降级策略继续，shouldWait() 返回 false。 */
     UNKNOWN;
 
-    /** 是否可以安全开始。 */
+    /** 是否已明确收到区域就绪。 */
     public boolean canStart() {
         return this == READY;
     }

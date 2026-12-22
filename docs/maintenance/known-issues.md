@@ -34,39 +34,41 @@
 
 离线 `:api:lifecycleContractTest` 覆盖补注册时撤销、卸载、重新排队与重复安装。`:api:readinessRaceContractTest` 使用显式线程屏障覆盖在途注册撤销、后端替换、重加同一监听器、部分注册失败，以及河流重置和重入发布。
 
-## 5. `WorldgenPreviewApi` 与 `RoadOverlayApi` 缺少 `unregister()` 与异常兜底
+## 5. 预览与地图提供方的进程生命周期
 
-- **涉及文件**：`api/.../outgoing/WorldgenPreviewApi.java`、`api/.../outgoing/RoadOverlayApi.java`
-- **缺少注销能力**：
-  - `WorldgenPreviewApi` 仅有 `register(String id, Provider provider)`，使用 `putIfAbsent` 且重复注册不同实例即抛 `IllegalStateException`，**没有 `unregister(String id)`**。
-  - `RoadOverlayApi` 仅有 `register(Provider next, Predicate<Object> mayView)`，更换实例会抛 `IllegalStateException`，**没有 `unregister()`**。
-  - **影响**：一旦注册，提供方无法在运行期热卸载或由测试干净重置全局状态（例如 `WorldgenPreviewContractTest` 依赖一次性进程隔离执行）。
-- **缺少异常兜底与非空边界**：
-  - `WorldgenPreviewApi.peek(...)` 直接调用 `Objects.requireNonNull(provider.peek(...))`，**没有捕获 `RuntimeException | LinkageError`**（相比之下同类的 `completed(...)` 有完整的 `try/catch`）；且 `id == null` 时 `ConcurrentHashMap.get(null)` 会直接抛 `NullPointerException`。
-  - `RoadOverlayApi.peek(...)` 与 `isAllowed(...)` **同样没有捕获 `RuntimeException | LinkageError`**，且 `RoadOverlayApi.peek` 未对提供方返回值做 `Objects.requireNonNull` 检查。
+2026-12-22 检查工作区全部 Java 源码，生产注册方为河流、长城、道路和巨树的初始化入口。它们按每次传入的世界句柄选择缓存或当前会话。当前工作区提供这些接口的生产实现，查询与权限门面暂未发现生产消费方。
+
+提供方的注册期覆盖整个模组进程，换世界时继续使用相同提供方并查询新的世界句柄。同一实例允许重复注册，同标识的其他实例会抛出 `IllegalStateException`。地图允许原提供方刷新权限谓词，冲突或无效注册保留原配置。
+
+查询错误向调用方传播，提供方以 `UNAVAILABLE` 表达当前计划缺席。`WorldgenPreviewApi.peek()` 的空返回值触发 `NullPointerException`，`RoadOverlayApi.Provider` 也应返回非空快照。实际施工完成后的通知逐订阅捕获 `RuntimeException | LinkageError`，记录警告后继续通知后续订阅。
+
+离线契约直接验证重复注册、冲突保留、跨世界查询、权限刷新、异常传播、订阅撤销及异常订阅隔离。每次测试由独立 `JavaExec` 进程执行。运行期卸载或替换提供方的需求继续由未来接入场景决定。
 
 ---
 
-## 6. `RoadLoadSnapshot` 缺少 `foregroundActivity()`、缺少异常兜底且未被消费
+## 6. 负载快照的用途与不可变来源
 
 - **涉及文件**：`api/.../outgoing/RoadLoadSnapshot.java`、`api/.../outgoing/RoadLoadSignalsRegistry.java`
 - **字段缺失**：`RoadLoadSignals` 明确区分了 `foregroundInteraction()`（只看交互）与 `foregroundActivity()`（移动或交互，Javadoc 明确强调「不能与前者合并」），但 `RoadLoadSnapshot` 记录仅包含 `foregroundInteraction` 字段，`RoadLoadSignalsRegistry.snapshot()` 也只聚合了 `s.foregroundInteraction()`，完全丢失了 `foregroundActivity` 维度。
 - **缺少异常捕获**：`RoadLoadSnapshot.busy(LoadKind kind, List<RoadLoadSignals> all)` 在遍历 `all` 调用 `s.kind()` 与 `s.busy()` 时未捕获 `RuntimeException | LinkageError`（而 `RoadLoadSignalsRegistry.isBusy(LoadKind)` 有捕获）。
-- **防御性复制缺失**：`RoadLoadSnapshot` 紧凑构造器未对 `sources` 参数执行 `List.copyOf`（仅靠 `snapshot()` 内部传参保证）。
-- **生态消费现状**：经核验各兄弟仓库源码，`RoadLoadSnapshot` 与 `RoadLoadSignalsRegistry.snapshot()` **目前未被任何模组实际消费**；此外 `RoadLoadSignalsRegistry.snapshot()` 会向 `recommendedRoadWorkerThreads(-1)` 传入 `-1`，因此实际调度方均直接读取 `sources()`。
+- **来源已固定**：2026-12-22 为公开构造器补充 `List.copyOf(sources)`，直接构造与注册表构造统一生成不可变来源列表。回归先复现外部清空原列表会改变快照，修复后同时验证原列表隔离与返回列表只读。注册表直接传递本地列表，由构造器统一复制。
+- **生态消费现状**：当前维护中模组均直接读取 `sources()` 并传入真实线程上下文，工作区内仅冻结旧版 `roadweaver` 的 `LoadSignalBridge` 消费 `snapshot()`。该快照的推荐值按 `-1` 上下文聚合，供诊断使用。公开字段及方法签名保持兼容。
 
 ---
 
 ## 7. 缺失 `v1.2.0` 与 `v1.3.0` Git 标签
 
-- **核验结果**：仓库当前历史提交已推进到 `1.3.0`（`bfbc1cf`），但本地/远端 Git 标签仅存在 `v1.1.2`，**缺少 `v1.2.0` 与 `v1.3.0` 标签**。
-- **影响**：`.github/workflows/release-api.yml` 仅在推送 `v*.*.*` 标签时触发自动打包并发布到 GitHub Releases，因此 `1.2.0` 与 `1.3.0` 目前尚未通过该工作流自动生成对应的 GitHub Release 条目。
+- **核验日期**为 2026-12-22，`git ls-remote --tags origin` 仅返回 `v1.1.2`，注解标签对象为 `b8f3ce2dda3576587b869e17ddb0d8c5f1e16198`，目标提交为 `b696c413de0d5da89d2c07c45979dadd949237d6`。该提交的产品版本为 `1.1.2`。
+- 产品版本 `1.2.0` 首次出现在提交 `649f111`，`1.3.0` 首次出现在 `4f96cb4`。远端仍缺少对应标签，历史发布归属由维护者确认后处理。
+- `.github/workflows/release-api.yml` 仅在推送 `v*.*.*` 标签时触发，发布包名必须与标签去除 `v` 后的版本一致。当前源码版本与构建成品均为 `1.3.0`。
 
 ---
 
 ## 8. B16 发布前检查
 
-发布工作流执行 `:api:check :api-fabric:build`，包含预览契约 11 项、规划生命周期契约、并发契约 9 项及独立包检查。历史标签的归属仍需核对。
+2026-12-22 使用 JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build :api-fabric:devModJar :api-fabric:contractIntermediaryJar` 全部通过。预览、地图、负载快照与就绪枚举合计 36 个实际校验点，生命周期切换场景通过，并发契约 9 个场景通过，独立包检查通过。
+
+`:api:previewContractTest` 的校验计数随实际成功断言累加，输出 `PREVIEW-CONTRACT PASS checks=36`。测试中的预期订阅异常会生成警告，并验证后续订阅继续收到通知。完整入口为 `:api:check`，同时执行预览、生命周期和并发三套离线契约。
 
 ## 9. 其他契约消费现状备忘
 

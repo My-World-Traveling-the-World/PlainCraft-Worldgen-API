@@ -21,10 +21,10 @@
 | **PlainCraft Twilight Teleport Intent Filter** | 传送预热负载提供方 | `RoadLoadSignals` (`"twilight-teleport"`, `TELEPORT`) | — |
 | **PlainCraft AutoTune** (`plaincraft-autotune`) | 启动期自适应调参 | — | `ChunkyRuntimeApi.reloadSettings()`（`preLaunch` 写入配置后触发热重载） |
 | **Tan's Huge Trees** (`tanshugetrees`) | 巨树生成提供方 | `WorldgenPreviewApi` (`"huge_trees"`)<br>触发 `WorldgenPreviewApi.completed` | `StructureReservationApi.reserve(...)`（放置前向道路登记占地避让） |
-| **三维道路地图适配**（如 Diorama 适配） | 地图消费方 | — | `RoadOverlayApi.peek(...)` & `isAllowed(...)` |
+| **三维道路地图适配**（可选接入） | 预留地图消费契约 | — | 可调用 `RoadOverlayApi.peek(...)` 与 `isAllowed(...)`；当前工作区暂未发现生产消费方 |
 
 > [!NOTE]
-> - 聚合记录 `RoadLoadSnapshot`（由 `RoadLoadSignalsRegistry.snapshot()` 生成）目前**未被任何兄弟模组消费**，各消费方均直接读取 `RoadLoadSignalsRegistry.sources()` 以传递实时上下文参数。
+> - 维护中模组直接读取 `RoadLoadSignalsRegistry.sources()` 并传递实时上下文参数，聚合记录 `RoadLoadSnapshot` 的工作区消费方为冻结旧版 `roadweaver`。
 > - `ReadinessState.BLOCKED` 枚举值目前**不会被 RoadWeaver 后端产出**（`ApiBackendImpl.mapState` 将失败态映射为 `UNKNOWN` 以防阻塞预生成）。
 > - `plaincraft-c2me-runtime-qos` 目前仍通过反射探测 `PlayerChunkPriorityGuard.isForegroundActivityActive()`，尚未切换至 `RoadLoadSignalsRegistry`。
 

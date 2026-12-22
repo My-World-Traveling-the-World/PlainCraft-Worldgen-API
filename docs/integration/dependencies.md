@@ -42,5 +42,5 @@
 
 ## 3. 未消费类型与状态边界说明
 
-- **`RoadLoadSnapshot`（当前未被下游模组消费）**：经核验各兄弟模组源码，目前没有消费方调用 `RoadLoadSignalsRegistry.snapshot()` 或直接持有 `RoadLoadSnapshot`。`roadweaver-next` 的 `LoadSignalBridge`（含 `RuntimeSignals`）与 `streams-reflowing-src` 的 `StreamsRuntimeLoadPolicy` 均直接遍历 `RoadLoadSignalsRegistry.sources()`，以便传入真实的当前线程数与队列长度。
+- **`RoadLoadSnapshot`（维护中模组采用实时源）**：`roadweaver-next` 的 `LoadSignalBridge`（含 `RuntimeSignals`）与 `streams-reflowing-src` 的 `StreamsRuntimeLoadPolicy` 均直接遍历 `RoadLoadSignalsRegistry.sources()`，以便传入真实的当前线程数与队列长度。工作区冻结旧版 `roadweaver` 的 `LoadSignalBridge` 使用聚合快照，当前维护中模组暂未消费它。
 - **`ReadinessState.BLOCKED`（当前不会被后端产出）**：在 `roadweaver-next` 的 `ApiBackendImpl.mapState` 中，仅 `"READY"` → `READY`、`"QUEUED"` / `"UNPLANNED"` → `NOT_STARTED`、`"PLANNING"` → `IN_PROGRESS`；其余状态（含 `"FAILED"`）均映射为 `UNKNOWN`（按「不阻塞」处理），防止单条路规划失败永久卡死整个区域的预生成流程。因此消费方虽然可以在分支中兼容 `shouldWait()`，但当前生态中不会实际收到 `ReadinessState.BLOCKED`。

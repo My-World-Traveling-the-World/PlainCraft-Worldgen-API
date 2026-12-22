@@ -101,7 +101,7 @@ public final class RoadLoadSignalsRegistry {
             }
         }
         return new RoadLoadSnapshot(busy, highest, workers, lanes,
-                pauseCoordinator, pauseAux, foreground, cpuProtect, List.copyOf(names));
+                pauseCoordinator, pauseAux, foreground, cpuProtect, names);
     }
 
     /** 指定类别的源当前是否忙碌。 */

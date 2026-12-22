@@ -504,7 +504,8 @@
 | 成员 | 说明 |
 | --- | --- |
 | `public static final RoadLoadSnapshot EMPTY` | `(false, null, -1, -1, false, false, false, false, List.of())` |
-| `public boolean busy(LoadKind kind, List<RoadLoadSignals> all)` | 判定给定集合中是否存在 `kind` 匹配的忙碌源；⚠️ 注意：未包裹 `try/catch`，且 `sources` 未在紧凑构造器中做防御复制（当前仅由 `snapshot()` 传入 `List.copyOf(names)`） |
+| 公开规范构造器 | 对 `sources` 执行 `List.copyOf(sources)`，固定来源并返回只读列表；原列表后续修改与快照隔离 |
+| `public boolean busy(LoadKind kind, List<RoadLoadSignals> all)` | 判定给定集合中是否存在 `kind` 匹配的忙碌源；调用方传入的提供方异常直接传播 |
 
 ---
 
@@ -544,13 +545,13 @@
 
 | 方法签名 | 说明与边界 |
 | --- | --- |
-| `public static void register(String id, Provider provider)` | 使用 `putIfAbsent`；`id` 或 `provider` 为 `null` 抛 `NullPointerException`；若已存在不同实例则抛 `IllegalStateException("远景提供方重复：" + id)`。⚠️ 目前无 `unregister(String)` |
+| `public static void register(String id, Provider provider)` | 提供方在模组初始化时注册到进程结束；同实例可重复注册。`id` 或 `provider` 为 `null` 抛 `NullPointerException`；同标识的其他实例抛 `IllegalStateException("远景提供方重复：" + id)` 并保留原提供方 |
 | `public static Chunk peek(String id, Object world, int chunkX, int chunkZ)` | 若 `id` 未注册返回 `Chunk.unavailable()`；否则返回 `Objects.requireNonNull(provider.peek(world, chunkX, chunkZ))`。⚠️ 未包裹 `try/catch`，提供方抛异常或 `id == null` 将直接传播 |
 | `public static void addListener(Listener listener)` | 去重追加（`addIfAbsent(Objects.requireNonNull(listener))`） |
 | `public static void removeListener(Listener listener)` | 移除监听器 |
 | `public static void completed(Object world, int chunkX, int chunkZ)` | 逐一回调监听器，内部捕获 `RuntimeException \| LinkageError` 并通过 `System.Logger` 记录 WARNING，不会撤销或中断实际施工 |
 
-- **生态提供方**：`"rivers"`（`RiverPreviewProvider` / `GEOMETRY`）、`"great_wall"`（`WallPreviewProvider` / `BLOCKS`）、`"roads"`（`RoadPreviewProvider` / `GEOMETRY`）、`"huge_trees"`（`TreePreviewBridge` / `BLOCKS`）。
+- **生态提供方**：`"rivers"`（`RiverPreviewProvider` / `GEOMETRY`）、`"great_wall"`（`WallPreviewProvider` / `BLOCKS`）、`"roads"`（`RoadPreviewProvider` / `GEOMETRY`）、`"huge_trees"`（`TreePreviewBridge` / `BLOCKS`）。每次查询按传入世界句柄选择当前缓存，世界切换继续保留提供方。2026-12-22 检查工作区生产源码暂未发现查询消费方。
 
 ---
 
@@ -576,8 +577,8 @@
 
 | 方法签名 | 说明与边界 |
 | --- | --- |
-| `public static synchronized void register(Provider next, Predicate<Object> mayView)` | `next` 与 `mayView` 非 `null`；若已注册不同 `Provider` 实例则抛 `IllegalStateException("道路地图提供方重复注册")`；允许同一 `next` 实例更新权限谓词。⚠️ 目前无 `unregister()` |
+| `public static synchronized void register(Provider next, Predicate<Object> mayView)` | 提供方在模组初始化时注册到进程结束；`next` 与 `mayView` 非 `null`。其他 `Provider` 实例抛 `IllegalStateException("道路地图提供方重复注册")`；同一实例可更新权限谓词；冲突或无效注册保留原配置 |
 | `public static boolean isAllowed(Object serverPlayer)` | 未注册返回 `false`；否则返回 `permission.test(serverPlayer)`。默认初始 `permission` 恒返回 `false`（安全关闭） |
 | `public static Snapshot peek(Object world, int minX, int minZ, int maxX, int maxZ, int maxVertices)` | 若 `maxVertices < 2` 抛 `IllegalArgumentException("地图预算必须容纳一条线段")`；未注册提供方返回 `Snapshot.unavailable()`；已注册时调用 `provider.peek(...)`。⚠️ 未包裹 `try/catch` |
 
-- **生态提供方**：`roadweaver-next` 的 `RoadOverlayProvider`（复用 `MapAccessService.canOpenMap(ServerPlayer)`）。
+- **生态提供方**：`roadweaver-next` 的 `RoadOverlayProvider`（复用 `MapAccessService.canOpenMap(ServerPlayer)`），通过传入的世界句柄查询当前道路快照。2026-12-22 检查工作区生产源码暂未发现查询或权限消费方。

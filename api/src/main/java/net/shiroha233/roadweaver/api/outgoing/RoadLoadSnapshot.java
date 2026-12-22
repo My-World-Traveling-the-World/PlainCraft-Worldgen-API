@@ -29,6 +29,11 @@ public record RoadLoadSnapshot(
         boolean cpuProtection,
         List<String> sources) {
 
+    /** 固定诊断来源，调用方后续修改原列表也不会改变已发布快照。 */
+    public RoadLoadSnapshot {
+        sources = List.copyOf(sources);
+    }
+
     /** 空快照：无任何信号源。所有调用方按「无建议」处理。 */
     public static final RoadLoadSnapshot EMPTY = new RoadLoadSnapshot(
             false, null, -1, -1, false, false, false, false, List.of());
