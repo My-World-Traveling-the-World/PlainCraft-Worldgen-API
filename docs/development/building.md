@@ -41,7 +41,7 @@ Windows PowerShell：
 | `:api-fabric:contractIntermediaryJar` | 复制 `:api-fabric:remapJar` 产物到无版本号路径 | `api-fabric/build/contract/roadweaver-api-intermediary.jar`<br>供 `intermediary` 源码工程（如 `tanshugetrees`）及生产映射烟测使用 |
 | `:api-fabric:build` | 执行 `shadowJar` → `remapJar` → `check`（包含 `verifyStandaloneApi`） | `api-fabric/build/libs/plaincraft-worldgen-api-1.3.0.jar`<br>放入整合包 `mods/` 的最终发行成品 |
 | `:api:check` | 执行预览、生命周期与并发三套离线契约 | 当前由下列三个 `JavaExec` 任务执行实际行为校验 |
-| `:api:previewContractTest` | 直接运行 `WorldgenPreviewContractTest.main()` | 预览、地图、负载快照及就绪枚举合计 36 个校验点，输出 `PREVIEW-CONTRACT PASS checks=36`，计数来自实际成功断言 |
+| `:api:previewContractTest` | 直接运行 `WorldgenPreviewContractTest.main()` | 预览、地图、负载快照及就绪枚举合计 41 个校验点，输出 `PREVIEW-CONTRACT PASS checks=41`，计数来自实际成功断言 |
 | `:api:lifecycleContractTest` | 直接运行 `PlanningLifecycleContractTest.main()` | 验证回调内切换后端、撤销与补注册，输出 `LIFECYCLE-CONTRACT PASS` |
 | `:api:readinessRaceContractTest` | 直接运行 `ReadinessRaceContractTest.main()` | 显式屏障驱动 9 个并发与重入场景，输出 `READINESS-RACE-CONTRACT PASS tests=9` |
 | `:api-fabric:verifyStandaloneApi` | 由 `gradle/standalone-api.gradle` 挂接到 `:api-fabric:check` | 校验发行包结构与元数据纯净度，输出 `[API-STANDALONE] PASS plaincraft-worldgen-api-1.3.0.jar` |

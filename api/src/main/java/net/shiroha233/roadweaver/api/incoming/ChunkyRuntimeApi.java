@@ -54,7 +54,13 @@ public final class ChunkyRuntimeApi {
     public static String describe() {
         ChunkyRuntime runtime = ChunkyRuntimeRegistry.get();
         if (runtime == null) return "chunky-runtime: linked=false";
-        return "chunky-runtime: linked=true provider=" + runtime.ownerId()
+        String provider;
+        try {
+            provider = runtime.ownerId();
+        } catch (RuntimeException | LinkageError failure) {
+            provider = "<failed: " + failure.getClass().getSimpleName() + ">";
+        }
+        return "chunky-runtime: linked=true provider=" + provider
                 + " active=" + hasActiveTasks();
     }
 }

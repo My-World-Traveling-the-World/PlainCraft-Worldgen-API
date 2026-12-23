@@ -81,7 +81,13 @@ public final class GreatWallReadinessApi {
         } catch (RuntimeException | LinkageError failure) {
             sig = "<failed: " + failure + ">";
         }
-        return "greatwall-readiness: linked=true provider=" + p.ownerId()
+        String provider;
+        try {
+            provider = p.ownerId();
+        } catch (RuntimeException | LinkageError failure) {
+            provider = "<failed: " + failure.getClass().getSimpleName() + ">";
+        }
+        return "greatwall-readiness: linked=true provider=" + provider
                 + " ready=" + isReady() + " signature=" + sig;
     }
 }

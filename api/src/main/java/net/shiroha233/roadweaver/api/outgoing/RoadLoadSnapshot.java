@@ -44,8 +44,15 @@ public record RoadLoadSnapshot(
             return false;
         }
         for (RoadLoadSignals s : all) {
-            if (s != null && s.kind() == kind && s.busy()) {
-                return true;
+            if (s == null) {
+                continue;
+            }
+            try {
+                if (s.kind() == kind && s.busy()) {
+                    return true;
+                }
+            } catch (RuntimeException | LinkageError ignored) {
+                // 单个外部提供方失效时继续检查其余来源。
             }
         }
         return false;

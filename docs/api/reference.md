@@ -255,7 +255,7 @@
 | `public static boolean awaitReady(long timeoutMillis)` | `timeoutMillis <= 0` 转为调用 `p.isReady()`；否则阻塞等待至多 `timeoutMillis` 毫秒 | `false` |
 | `public static boolean isTerminalFailure()` | 是否明确确认本世界长城预热已终态失败 | `false`（探针缺失或异常不代表已失败） |
 | `public static String progressSignature()` | 获取无时钟的进度签名，供上位检测卡死 | `null` |
-| `public static String describe()` | 返回单行诊断文本 | 未接线返回 `"greatwall-readiness: linked=false"`；已接线时 `progressSignature()` 有异常捕获，⚠️ `p.ownerId()` 未包裹 `try/catch` |
+| `public static String describe()` | 返回单行诊断文本 | 未接线返回 `"greatwall-readiness: linked=false"`；已接线时 `ownerId()` 与 `progressSignature()` 均有异常降级 |
 
 - **生态调用方**：`roadweaver-next` 中的 `GreatWallPrewarmCompat`。
 
@@ -277,7 +277,7 @@
 | `public static boolean cpuProtectionActive()` | CPU 保护是否生效 | `false` |
 | `public static int sodiumBuilderThreadLimit()` | Sodium 地形构建线程上限建议值 | `NO_OPINION` (`-1`) |
 | `public static String resourceStageName()` | 资源档位名（如 `"NORMAL"` / `"PROTECTED_COMPAT"`） | `null` |
-| `public static String describe()` | 单行诊断文本 | 未接线返回 `"cruise-signals: linked=false"`；⚠️ 已接线时 `p.ownerId()` 未包裹 `try/catch` |
+| `public static String describe()` | 单行诊断文本 | 未接线返回 `"cruise-signals: linked=false"`；已接线时 `ownerId()` 异常使用失败类型占位 |
 
 - **生态调用方**：`plaincraft-chunky-autogen` 中的 `HyperSpeedCruiseBridge`（带 25 ms 本地缓存并将线程限制夹取到 `[1, 16]`）。
 
@@ -297,7 +297,7 @@
 | `public static boolean isLinked()` | `ChunkyRuntimeRegistry.isRegistered()` | `false` |
 | `public static boolean hasActiveTasks()` | 预生成是否有活跃任务 | `false` |
 | `public static boolean reloadSettings()` | 让提供方重新读取配置 | `false` |
-| `public static String describe()` | 单行诊断文本 | 未接线返回 `"chunky-runtime: linked=false"`；⚠️ 已接线时 `runtime.ownerId()` 未包裹 `try/catch` |
+| `public static String describe()` | 单行诊断文本 | 未接线返回 `"chunky-runtime: linked=false"`；已接线时 `ownerId()` 异常使用失败类型占位 |
 
 - **生态调用方**：`plaincraft-chunky-autogen` 内的 `ChunkyTimeFreeze`（轮询 `hasActiveTasks()` 以决定是否冻结昼夜循环）；`plaincraft-autotune` 的 `PlainCraftAutoTuneSafetyGuard`（写入配置且前置可用时调用 `reloadSettings()`）。
 
@@ -505,7 +505,7 @@
 | --- | --- |
 | `public static final RoadLoadSnapshot EMPTY` | `(false, null, -1, -1, false, false, false, false, List.of())` |
 | 公开规范构造器 | 对 `sources` 执行 `List.copyOf(sources)`，固定来源并返回只读列表；原列表后续修改与快照隔离 |
-| `public boolean busy(LoadKind kind, List<RoadLoadSignals> all)` | 判定给定集合中是否存在 `kind` 匹配的忙碌源；调用方传入的提供方异常直接传播 |
+| `public boolean busy(LoadKind kind, List<RoadLoadSignals> all)` | 判定给定集合中是否存在 `kind` 匹配的忙碌源；单个提供方异常被跳过并继续检查其他来源 |
 
 ---
 

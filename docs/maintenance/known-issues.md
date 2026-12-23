@@ -2,6 +2,12 @@
 
 本文档记录通过逐文件源码审查确认的契约实现细节偏差、并发窗口、异常边界以及构建/发布流程限制。所有结论均对照仓库当前源码（版本 `1.3.0`）核实。
 
+## 2026-12-23 离线任务收口
+
+本轮修复了三个运行时诊断门面未捕获 `ownerId()` 异常的问题，并让 `RoadLoadSnapshot.busy(...)` 按源隔离 `RuntimeException | LinkageError`，坏提供方不会阻断后续负载源。`PREVIEW-CONTRACT` 扩展为 `checks=41`，` :api:check`、契约包、Fabric 正式包和独立验包全部通过。
+
+`RoadLoadSnapshot` 仍不增加 `foregroundActivity` 记录字段。该字段属于 `RoadLoadSignals` 的独立语义，直接扩展公开 `record` 会改变构造器和访问器 ABI，留待下一次版本化 API 变更；当前调用方继续从 `RoadLoadSignals` 读取该维度。
+
 ---
 
 ## 1. 注册表重复注册
@@ -14,15 +20,15 @@
 
 认领后回调在锁外执行，因此已经认领的回调允许结束。API 无法撤销回调发起的异步工作，订阅方需在提交世界变更前核对自己的世界句柄，并自行控制注销时机。
 
-## 3. 门面 `describe()` 方法未捕获 `ownerId()` 异常
+## 3. 门面 `describe()` 的异常边界（已修复）
 
 - **涉及文件**：
   - `api/.../incoming/ChunkyRuntimeApi.java`（第 57 行 `runtime.ownerId()`）
   - `api/.../incoming/CruiseSignalsApi.java`（第 63 行 `p.ownerId()`）
   - `api/.../incoming/GreatWallReadinessApi.java`（第 84 行 `p.ownerId()`）
-- **现象**：上述三个门面类的业务查询方法均用 `try { ... } catch (RuntimeException | LinkageError failure)` 做了完整兜底（`GreatWallReadinessApi.describe()` 也单独捕获了 `progressSignature()`），但它们在拼接诊断字符串时**直接调用提供方的 `ownerId()` 且未包在 `try/catch` 内**。
+- **处理**：三个门面现在也对 `ownerId()` 单独捕获 `RuntimeException | LinkageError`，诊断字符串使用失败类型占位并继续输出其他状态。
 - **对比**：`RoadLoadSignalsRegistry.describeAll()` 将整个单源格式化逻辑（包含 `s.ownerId()`）都放在 `try/catch` 内。
-- **影响**：若某个受损或版本失配的提供方在 `ownerId()` 中抛出 `RuntimeException` 或 `LinkageError`，调用 `describe()` 会直接抛出异常，违背门面「任何情况下都不抛异常」的声明。
+- **验证**：契约回归注入会抛异常的提供方，确认三个 `describe()` 都能返回字符串，不向调用方泄漏异常。
 
 ---
 
@@ -50,7 +56,7 @@
 
 - **涉及文件**：`api/.../outgoing/RoadLoadSnapshot.java`、`api/.../outgoing/RoadLoadSignalsRegistry.java`
 - **字段缺失**：`RoadLoadSignals` 明确区分了 `foregroundInteraction()`（只看交互）与 `foregroundActivity()`（移动或交互，Javadoc 明确强调「不能与前者合并」），但 `RoadLoadSnapshot` 记录仅包含 `foregroundInteraction` 字段，`RoadLoadSignalsRegistry.snapshot()` 也只聚合了 `s.foregroundInteraction()`，完全丢失了 `foregroundActivity` 维度。
-- **缺少异常捕获**：`RoadLoadSnapshot.busy(LoadKind kind, List<RoadLoadSignals> all)` 在遍历 `all` 调用 `s.kind()` 与 `s.busy()` 时未捕获 `RuntimeException | LinkageError`（而 `RoadLoadSignalsRegistry.isBusy(LoadKind)` 有捕获）。
+- **异常边界**：`RoadLoadSnapshot.busy(LoadKind kind, List<RoadLoadSignals> all)` 现在按源捕获 `RuntimeException | LinkageError`，坏源被跳过，后续源继续判断；`RoadLoadSignalsRegistry.isBusy(LoadKind)` 保持同样语义。
 - **来源已固定**：2026-12-22 为公开构造器补充 `List.copyOf(sources)`，直接构造与注册表构造统一生成不可变来源列表。回归先复现外部清空原列表会改变快照，修复后同时验证原列表隔离与返回列表只读。注册表直接传递本地列表，由构造器统一复制。
 - **生态消费现状**：当前维护中模组均直接读取 `sources()` 并传入真实线程上下文，工作区内仅冻结旧版 `roadweaver` 的 `LoadSignalBridge` 消费 `snapshot()`。该快照的推荐值按 `-1` 上下文聚合，供诊断使用。公开字段及方法签名保持兼容。
 
@@ -68,7 +74,7 @@
 
 2026-12-22 使用 JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build :api-fabric:devModJar :api-fabric:contractIntermediaryJar` 全部通过。预览、地图、负载快照与就绪枚举合计 36 个实际校验点，生命周期切换场景通过，并发契约 9 个场景通过，独立包检查通过。
 
-`:api:previewContractTest` 的校验计数随实际成功断言累加，输出 `PREVIEW-CONTRACT PASS checks=36`。测试中的预期订阅异常会生成警告，并验证后续订阅继续收到通知。完整入口为 `:api:check`，同时执行预览、生命周期和并发三套离线契约。
+`:api:previewContractTest` 的校验计数随实际成功断言累加，输出 `PREVIEW-CONTRACT PASS checks=41`。测试中的预期订阅异常会生成警告，并验证后续订阅继续收到通知。完整入口为 `:api:check`，同时执行预览、生命周期和并发三套离线契约。
 
 ## 9. 其他契约消费现状备忘
 

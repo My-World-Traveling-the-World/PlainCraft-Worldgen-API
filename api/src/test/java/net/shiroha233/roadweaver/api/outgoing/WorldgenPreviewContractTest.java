@@ -3,6 +3,9 @@ package net.shiroha233.roadweaver.api.outgoing;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import net.shiroha233.roadweaver.api.incoming.ChunkyRuntimeApi;
+import net.shiroha233.roadweaver.api.incoming.CruiseSignalsApi;
+import net.shiroha233.roadweaver.api.incoming.GreatWallReadinessApi;
 import net.shiroha233.roadweaver.api.incoming.ReadinessState;
 
 /** 无游戏实例执行公开契约，证明世界隔离、不可变快照及订阅撤销。 */
@@ -14,6 +17,7 @@ public final class WorldgenPreviewContractTest {
         previewListenerLifecycle();
         overlaySnapshotsAndRegistration();
         loadSnapshotSourcesAreImmutable();
+        diagnosticsAndBusySkipBrokenProviders();
         readinessStatesRetainTheirMeaning();
         System.out.println("PREVIEW-CONTRACT PASS checks=" + checks);
     }
@@ -139,6 +143,123 @@ public final class WorldgenPreviewContractTest {
         require(snapshot.sources().equals(List.of("contract")), "构造参数改变了已发布负载快照");
         expect(UnsupportedOperationException.class, () -> snapshot.sources().clear());
         require(RoadLoadSnapshot.EMPTY.sources().isEmpty(), "空快照出现提供方");
+    }
+
+    private static void diagnosticsAndBusySkipBrokenProviders() {
+        boolean[] failOwner = {false};
+        ChunkyRuntimeRegistry.register(new ChunkyRuntime() {
+            @Override
+            public String ownerId() {
+                if (failOwner[0]) throw new IllegalStateException("owner 读取失败");
+                return "contract-chunky";
+            }
+
+            @Override
+            public boolean hasActiveTasks() {
+                return false;
+            }
+
+            @Override
+            public boolean reloadSettings() {
+                return false;
+            }
+        });
+        failOwner[0] = true;
+        require(ChunkyRuntimeApi.describe().contains("<failed:"), "Chunky 诊断泄漏 owner 异常");
+        ChunkyRuntimeRegistry.unregister("contract-chunky");
+
+        failOwner[0] = false;
+        CruiseSignalsRegistry.register(new CruiseSignals() {
+            @Override
+            public String ownerId() {
+                if (failOwner[0]) throw new LinkageError("owner 链接失败");
+                return "contract-cruise";
+            }
+
+            @Override
+            public boolean cpuProtectionActive() {
+                return false;
+            }
+
+            @Override
+            public int sodiumBuilderThreadLimit() {
+                return -1;
+            }
+
+            @Override
+            public String resourceStageName() {
+                return null;
+            }
+        });
+        failOwner[0] = true;
+        require(CruiseSignalsApi.describe().contains("<failed:"), "巡航诊断泄漏 owner 异常");
+        CruiseSignalsRegistry.unregister("contract-cruise");
+
+        failOwner[0] = false;
+        GreatWallReadinessRegistry.register(new GreatWallReadiness() {
+            @Override
+            public String ownerId() {
+                if (failOwner[0]) throw new IllegalStateException("owner 读取失败");
+                return "contract-wall";
+            }
+
+            @Override
+            public boolean isReady() {
+                return false;
+            }
+
+            @Override
+            public boolean awaitReady(long timeoutMillis) {
+                return false;
+            }
+
+            @Override
+            public String progressSignature() {
+                return null;
+            }
+        });
+        failOwner[0] = true;
+        require(GreatWallReadinessApi.describe().contains("<failed:"), "长城诊断泄漏 owner 异常");
+        GreatWallReadinessRegistry.unregister("contract-wall");
+
+        RoadLoadSignals broken = new RoadLoadSignals() {
+            @Override
+            public String ownerId() {
+                return "broken-load";
+            }
+
+            @Override
+            public LoadKind kind() {
+                throw new IllegalStateException("类别读取失败");
+            }
+
+            @Override
+            public boolean busy() {
+                throw new IllegalStateException("忙碌读取失败");
+            }
+        };
+        RoadLoadSignals valid = new RoadLoadSignals() {
+            @Override
+            public String ownerId() {
+                return "valid-load";
+            }
+
+            @Override
+            public LoadKind kind() {
+                return LoadKind.PREGENERATION;
+            }
+
+            @Override
+            public boolean busy() {
+                return true;
+            }
+        };
+        var snapshot = new RoadLoadSnapshot(false, null, -1, -1,
+                false, false, false, false, List.of());
+        require(snapshot.busy(LoadKind.PREGENERATION, List.of(broken, valid)),
+                "坏负载源阻断了后续忙碌源");
+        require(!snapshot.busy(LoadKind.CRUISE, List.of(broken, valid)),
+                "负载类别判断错误");
     }
 
     private static void readinessStatesRetainTheirMeaning() {

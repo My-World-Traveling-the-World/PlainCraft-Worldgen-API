@@ -60,7 +60,13 @@ public final class CruiseSignalsApi {
     public static String describe() {
         CruiseSignals p = CruiseSignalsRegistry.get();
         if (p == null) return "cruise-signals: linked=false";
-        return "cruise-signals: linked=true provider=" + p.ownerId()
+        String provider;
+        try {
+            provider = p.ownerId();
+        } catch (RuntimeException | LinkageError failure) {
+            provider = "<failed: " + failure.getClass().getSimpleName() + ">";
+        }
+        return "cruise-signals: linked=true provider=" + provider
                 + " cpuProtection=" + cpuProtectionActive()
                 + " sodiumLimit=" + sodiumBuilderThreadLimit()
                 + " stage=" + resourceStageName();

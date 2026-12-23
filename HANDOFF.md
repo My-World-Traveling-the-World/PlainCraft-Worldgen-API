@@ -1,10 +1,16 @@
 # 世界生成 API 开发交接记录
 
+## 2026-12-23 公共 API 异常边界收口
+
+三个 incoming 诊断门面现在捕获提供方 `ownerId()` 的 `RuntimeException | LinkageError`，异常只在诊断字符串中留下失败类型占位。`RoadLoadSnapshot.busy(...)` 也按单源隔离提供方异常，后续健康源仍能参与判定。没有扩展 `RoadLoadSnapshot` 的公开 record 字段，因此 `foregroundActivity` 继续通过 `RoadLoadSignals` 来源读取，保持 1.3.0 ABI 兼容。
+
+契约回归新增坏诊断提供方和坏负载源用例。JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build :api-fabric:devModJar :api-fabric:contractIntermediaryJar --rerun-tasks` 成功，`PREVIEW-CONTRACT PASS checks=41`，生命周期、9 项并发场景、正式包与独立验包均通过。隔离服、Minecraft 和 GameTest runtime 保持暂停。
+
 ## 2026-12-22 注册契约、快照复制与构建复测
 
 本批从 `cbd998d` 接续。`RoadLoadSnapshot` 在公开构造入口复制 `sources`，修复调用方修改原列表后改变已发布快照的问题，注册表共用该入口并删除重复复制。该反例先失败，修复后通过。公开方法和版本 `1.3.0` 保留。
 
-工作区消费核对确认预览和地图提供方均在模组初始化注册，查询按世界句柄选择缓存。契约测试覆盖重复注册、冲突后保留原提供方及权限、权限刷新、跨世界查询、快照不可变、提供方异常传播、订阅异常隔离与撤销。`ReadinessState` 中文注释同步为实际五态，预览入口按实际校验数输出 `checks=36`。
+工作区消费核对确认预览和地图提供方均在模组初始化注册，查询按世界句柄选择缓存。契约测试覆盖重复注册、冲突后保留原提供方及权限、权限刷新、跨世界查询、快照不可变、提供方异常传播、订阅异常隔离与撤销。`ReadinessState` 中文注释同步为实际五态，预览入口按实际校验数输出 `checks=41`。
 
 JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build :api-fabric:devModJar :api-fabric:contractIntermediaryJar --offline --console=plain` 成功。预览契约 36 个校验点、生命周期、9 项并发场景和独立验包全部通过。日志为 `build/verification-api-maintenance-20261222.log`，监听器异常日志来自预期负例注入。
 
@@ -12,7 +18,7 @@ JDK 21 离线执行 `:api:check :api:contractJar :api-fabric:build :api-fabric:d
 | --- | ---: | --- |
 | named 契约 | 50,250 | `17E95CE06D01CF37476CE22EA675BDD394B728859BF1489272D015579E8FB79A` |
 | devmod | 50,642 | `A1157D782D005D2F407C59B8F811A8C00B864AE260DE820E194D179B442DFA6A` |
-| 正式包及 intermediary 契约 | 53,993 | `F80C93EDBF336D3D605A627F23194A43E89A0F7D1DC52C55F4F18B505ADF0D2A` |
+| 正式包及 intermediary 契约 | 54,483 | `8F5E0A9E7B393D9E963E8A4A472E43970365F17074E3651D211A9DD093E7B859` |
 
 B16 已只读核对远端 `v1.1.2` 归属，`1.2.0` 与 `1.3.0` 的首次版本提交及缺失标签记录在维护文档。历史版本补发由维护者决定。道路旧版契约中两份实现 token 更新按快照复制的实际语义登记，后续下游结果见道路及长城任务清单最新节。
 

@@ -56,9 +56,11 @@
 | --- | --- | --- |
 | `RoadNetworkApi` / `StructureReservationApi` / `PlanningReadinessApi` | 服务端线程或异步规划调度线程（`RoadNetworkApi` 写操作在 `RoadWeaverBackend` 侧切回服务端线程） | 门面捕获 `RuntimeException \| LinkageError`，后端缺失或异常时安全降级 |
 | `PlanningLifecycleApi` / `RiverReadinessApi` | `addListener` / `removeListener` 可在初始化期任意线程调用；回调在服务端或广播触发线程执行 | 队列操作线程安全；`RiverReadinessApi` 派发捕获 `RuntimeException \| LinkageError`；`PlanningLifecycleListener` 回调异常由后端实现捕获记录 |
-| `ChunkyRuntimeApi` / `CruiseSignalsApi` / `GreatWallReadinessApi` | 任意工作线程、服务端 tick 或渲染相关轮询线程（实现方不得阻塞，除 `awaitReady` 外） | 业务查询方法全部捕获 `RuntimeException \| LinkageError` 并返回保守默认值；⚠️ 注：各 `describe()` 中的 `ownerId()` 调用未包入 `try/catch` |
-| `RoadLoadSignalsRegistry` | 任意工作线程高频调用（实现方必须无锁、无阻塞、无磁盘 I/O） | `snapshot()`、`isBusy()`、`describeAll()` 均对单源捕获 `RuntimeException \| LinkageError` 跳过坏源 |
+| `ChunkyRuntimeApi` / `CruiseSignalsApi` / `GreatWallReadinessApi` | 任意工作线程、服务端 tick 或渲染相关轮询线程（实现方不得阻塞，除 `awaitReady` 外） | 业务查询和 `describe()` 均捕获 `RuntimeException \| LinkageError`，提供方异常降级为保守默认值或失败类型占位 |
+| `RoadLoadSignalsRegistry` / `RoadLoadSnapshot` | 任意工作线程高频调用（实现方必须无锁、无阻塞、无磁盘 I/O） | `snapshot()`、`isBusy()`、`describeAll()` 和快照的按类查询均对单源捕获 `RuntimeException \| LinkageError` 跳过坏源 |
 | `WorldgenPreviewApi` | 远景线程 / 服务端区块线程（按世界句柄隔离，禁止跨世界借用） | `completed()` 捕获监听器 `RuntimeException \| LinkageError` 并打日志；⚠️ `peek()` 未捕获提供方异常 |
 | `RoadOverlayApi` | 客户端/服务端地图读取线程（不得触发读盘或区块加载） | ⚠️ `peek()` 与 `isAllowed()` 未捕获提供方或权限谓词异常 |
 
 更多异常边界细节见 [已知问题与契约限制](../maintenance/known-issues.md)。
+
+`RoadLoadSignals.foregroundActivity()` 与 `foregroundInteraction()` 继续保持独立语义。为保持 `RoadLoadSnapshot` 的公开记录构造器 ABI，聚合快照不新增字段，调用方需要从 `sources()` 读取前台活动维度。
