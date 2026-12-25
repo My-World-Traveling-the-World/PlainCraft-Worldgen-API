@@ -243,7 +243,7 @@
 
 - **包名**：`net.shiroha233.roadweaver.api.incoming`
 - **声明**：`public final class GreatWallReadinessApi`
-- **稳定度**：稳定（`isTerminalFailure()` 在后续提交增强，兼容旧提供方）
+- **稳定度**：稳定，`isTerminalFailure()` 和 `isStartupCommitted()` 兼容旧提供方
 - **定位**：供道路侧查询长城预热是否就绪的门面，内部从 `GreatWallReadinessRegistry` 读取提供方（不经过 `RoadWeaverBackend`）。
 
 **公开方法**
@@ -252,6 +252,7 @@
 | --- | --- | --- |
 | `public static boolean isLinked()` | 是否有 `GreatWallReadiness` 提供方已注册 | `false` |
 | `public static boolean isReady()` | 非阻塞询问长城是否已放行道路 | `false`（安全方向：宁可继续等待也不误放行） |
+| `public static boolean isStartupCommitted()` | 同一提供方明确启动计划已持久化、完整保护已发布，且严格就绪及非终态失败时返回 `true`，允许消费方省去重复启动宽限 | `false`，旧提供方默认保留宽限 |
 | `public static boolean awaitReady(long timeoutMillis)` | `timeoutMillis <= 0` 转为调用 `p.isReady()`；否则阻塞等待至多 `timeoutMillis` 毫秒 | `false` |
 | `public static boolean isTerminalFailure()` | 是否明确确认本世界长城预热已终态失败 | `false`（探针缺失或异常不代表已失败） |
 | `public static String progressSignature()` | 获取无时钟的进度签名，供上位检测卡死 | `null` |
@@ -330,7 +331,7 @@
 
 - **包名**：`net.shiroha233.roadweaver.api.outgoing`
 - **声明**：`public interface GreatWallReadiness`
-- **稳定度**：稳定（`isTerminalFailure()` 提供 `default false` 向后兼容）
+- **稳定度**：稳定，`isTerminalFailure()` 和 `isStartupCommitted()` 均提供默认 `false`
 - **定位**：由长城实现的预热就绪探针契约。
 
 **方法全集**
@@ -339,6 +340,7 @@
 | --- | --- |
 | `String ownerId()` | 非空标识，长城固定为 `"great-wall"` |
 | `boolean isReady()` | 非阻塞询问是否放行；**不得抛异常**，内部出错须返回 `false` |
+| `default boolean isStartupCommitted()` | 默认 `false`，仅在当前启动计划已持久化且完整保护已发布时可返回 `true`，消费方还需同时核对严格就绪与失败状态 |
 | `default boolean isTerminalFailure()` | 默认返回 `false`；仅在确认本世界不会继续预热时返回 `true` |
 | `boolean awaitReady(long timeoutMillis)` | 阻塞等待至多 `timeoutMillis`（`<= 0` 等同非阻塞查询）；内部出错须返回 `false` |
 | `String progressSignature()` | 仅在实际工作推进时变化的签名字符串；**严禁包含墙钟耗时**；无信号或出错必须返回 `null`（勿返回空串或固定常量） |

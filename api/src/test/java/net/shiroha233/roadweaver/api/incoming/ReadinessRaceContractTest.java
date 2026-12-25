@@ -9,6 +9,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import net.shiroha233.roadweaver.api.RoadWeaverApi;
 import net.shiroha233.roadweaver.api.RoadWeaverBackend;
+import net.shiroha233.roadweaver.api.outgoing.GreatWallReadiness;
+import net.shiroha233.roadweaver.api.outgoing.GreatWallReadinessRegistry;
 
 /** 用显式屏障交错注册、撤销和换代，无需游戏实例或概率性睡眠。 */
 public final class ReadinessRaceContractTest {
@@ -22,7 +24,43 @@ public final class ReadinessRaceContractTest {
         lifecycleReplacementRetiresTheOldRegistration();
         lifecycleReaddingTheSameListenerSurvivesOldCleanup();
         lifecycleFailedPartialRegistrationIsRemoved();
-        System.out.println("READINESS-RACE-CONTRACT PASS tests=9");
+        committedWallStartupRequiresAnExplicitHealthyCurrentProvider();
+        System.out.println("READINESS-RACE-CONTRACT PASS tests=10");
+    }
+
+    private static void committedWallStartupRequiresAnExplicitHealthyCurrentProvider() {
+        var ready = new AtomicBoolean(true);
+        var failed = new AtomicBoolean(false);
+        class LegacyProvider implements GreatWallReadiness {
+            public String ownerId() { return "commit-contract"; }
+            public boolean isReady() { return ready.get(); }
+            public boolean isTerminalFailure() { return failed.get(); }
+            public boolean awaitReady(long timeout) { return isReady(); }
+            public String progressSignature() { return "prepared"; }
+        }
+        var old = GreatWallReadinessRegistry.get();
+        if (old != null) throw new AssertionError("契约开始前不应有长城提供方");
+        try {
+            require(!GreatWallReadinessApi.isStartupCommitted(), "未请求启动不能伪造提交完成");
+            GreatWallReadinessRegistry.register(new LegacyProvider());
+            require(!GreatWallReadinessApi.isStartupCommitted(), "旧实现的默认方法须保留宽限");
+            GreatWallReadinessRegistry.register(new LegacyProvider() {
+                @Override public boolean isStartupCommitted() { return true; }
+            });
+            require(GreatWallReadinessApi.isStartupCommitted(), "显式发布且就绪后应允许道路直接继续");
+            ready.set(false);
+            require(!GreatWallReadinessApi.isStartupCommitted(), "保护尚未恢复不能放行");
+            ready.set(true);
+            failed.set(true);
+            require(!GreatWallReadinessApi.isStartupCommitted(), "失败优先于提交标记");
+            failed.set(false);
+            GreatWallReadinessRegistry.register(new LegacyProvider() {
+                @Override public boolean isStartupCommitted() { throw new LinkageError("预期的旧接口不匹配"); }
+            });
+            require(!GreatWallReadinessApi.isStartupCommitted(), "不匹配的提供方不能凭异常获得提交凭据");
+        } finally {
+            GreatWallReadinessRegistry.unregister("commit-contract");
+        }
     }
 
     private static void riverResetInvalidatesUnstartedCallbacks() throws Exception {

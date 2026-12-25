@@ -1,5 +1,13 @@
 # 世界生成 API 开发交接记录
 
+## 2026-12-25 长城启动提交交接
+
+新增默认 `false` 的 `GreatWallReadiness.isStartupCommitted()`，并增加门面同名查询。门面每次读取同一个提供方，同时要求非终态失败、明确提交及 `isReady()`。缺失或异常返回 `false`。完整提交要求当前启动计划持久化与完整保护发布，消费方可据此省去重复五秒宽限。
+
+API 版本为 `1.3.0`，原方法保留。预览契约 41 校验、并发就绪契约 10 场景、生命周期、独立验包及全部正式构件通过，日志为 `build/verification-q25-api.log`。道路旧契约两项新增语义已逐项登记，长城按本地派生 API 的精确内容摘要通过严格构建。下游全量道路 3966、长城 1539 均通过。
+
+正式包为 54600 字节，SHA-256 `07806d430537e65e60295485e1af06a0b43242fd77a9643a49fc8a7072c7467f`，22:56:04 已与启用的道路及长城包联合部署，其余 521 份文件摘要一致。部署与同步见[八组修复](../roadweaver-next/docs/maintenance/2026-12-25-road-latency-eight-fixes.md)。隔离服保持暂停，河流、长城、道路严格串行。
+
 ## 2026-12-23 公共 API 异常边界收口
 
 三个 incoming 诊断门面现在捕获提供方 `ownerId()` 的 `RuntimeException | LinkageError`，异常只在诊断字符串中留下失败类型占位。`RoadLoadSnapshot.busy(...)` 也按单源隔离提供方异常，后续健康源仍能参与判定。没有扩展 `RoadLoadSnapshot` 的公开 record 字段，因此 `foregroundActivity` 继续通过 `RoadLoadSignals` 来源读取，保持 1.3.0 ABI 兼容。

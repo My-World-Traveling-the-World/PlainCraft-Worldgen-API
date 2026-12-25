@@ -27,7 +27,7 @@ sequenceDiagram
     G->>G: 基于已就绪河流开始长城结构预热
 
     loop RoadWeaver 轮询门控 (GreatWallPrewarmCompat)
-        W->>GR: GreatWallReadinessApi.isReady() / isTerminalFailure() / progressSignature()
+        W->>GR: isReady() / isStartupCommitted() / isTerminalFailure() / progressSignature()
     end
 
     G-->>GR: isReady() == true
@@ -40,7 +40,7 @@ sequenceDiagram
 
 ### 为什么需要两段独立闸门？
 1. **Streams → Great Wall（`RiverReadinessApi`）**：长城必须在河流板块采样完成之后再布置城墙与桥梁衔接点，否则城墙会被铺在尚未成型的水面之上。
-2. **Great Wall → RoadWeaver（`GreatWallReadinessApi`）**：道路规划需要等长城路线和城门落位确定后再进行路径规划与门前接驳。`GreatWallPrewarmCompat` 通过 `progressSignature()` 判断长城是否仍在推进工作（签名**严禁包含墙钟时间**），避免把正常长耗时预热误判为卡死，同时能通过 `isTerminalFailure()` 在预热彻底失败时及时终止等待。
+2. **Great Wall → RoadWeaver（`GreatWallReadinessApi`）**。道路等待长城全部启动计划持久化、完整保护发布及严格就绪，然后开始规划。`isStartupCommitted()` 对同一个提供方核对提交、就绪及非终态失败，明确成立后消费方可以省去重复五秒宽限。旧提供方默认返回 `false`。`GreatWallPrewarmCompat` 通过无时钟的 `progressSignature()` 判断实际进展，通过 `isTerminalFailure()` 识别终态失败。道路在长城建筑及群系停铺范围保留缺口，当前产品范围不做门洞协商。
 
 ---
 

@@ -32,6 +32,17 @@ public final class GreatWallReadinessApi {
         }
     }
 
+    /** 只有明确提供完整启动提交凭据的当前提供方，才允许省去重复启动宽限。 */
+    public static boolean isStartupCommitted() {
+        var provider = GreatWallReadinessRegistry.get();
+        if (provider == null) return false;
+        try {
+            return !provider.isTerminalFailure() && provider.isStartupCommitted() && provider.isReady();
+        } catch (RuntimeException | LinkageError unavailable) {
+            return false;
+        }
+    }
+
     /**
      * 阻塞等待至多 {@code timeoutMillis}（{@code <= 0} 只做一次非阻塞查询）。
      *

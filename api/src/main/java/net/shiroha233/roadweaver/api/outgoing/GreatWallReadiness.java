@@ -37,6 +37,9 @@ public interface GreatWallReadiness {
      */
     boolean isReady();
 
+    /** 当前启动计划已持久化、完整保护已发布。旧提供方保留启动宽限，不能仅凭瞬态 ready 返回真。 */
+    default boolean isStartupCommitted() { return false; }
+
     /** 已确认本世界不会继续预热时才返回 true；旧提供方没有此信号，仍按原等待规则处理。 */
     default boolean isTerminalFailure() { return false; }
 
