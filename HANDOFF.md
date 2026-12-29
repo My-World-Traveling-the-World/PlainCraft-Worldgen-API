@@ -6,12 +6,14 @@
 
 多个 `equals` 相等的监听器实例可以分别订阅。注销优先撤销指定实例，该实例没有登记时兼容旧调用方，撤销最早登记的 `equals` 匹配项。两条总线各有一项回归同时核对这两种情况。
 
-JDK 21、Gradle 8.8 执行 `build :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar --offline --dependency-verification=strict --max-workers=2 --no-parallel --rerun-tasks`，23 项任务全部执行成功。预览 41 个校验点、生命周期、就绪与并发 14 个场景及独立验包通过。日志见 `build/verification-api-listener-identity-20261229.log`，结果限于离线契约和本地构件。
+JDK 21、Gradle 8.8 执行 `build :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar --offline --dependency-verification=strict --max-workers=2 --no-parallel --rerun-tasks`，23 项任务全部执行成功。预览 41 个校验点、生命周期、就绪与并发 14 个场景及独立验包通过。日志见 `build/verification-api-listener-identity-20261229.log`，构建日志另见 `build/verification-api-reproducible-20261229-*.log`。
+
+开发用 `contractJar` 和 `devModJar` 固定 ZIP 时间戳及条目顺序。连续两轮严格重建，四份构件的 SHA-256 各自一致，正式包已在 WAYFARING 按 ID 替换并回读。
 
 | 构件 | 字节 | SHA-256 |
 | --- | ---: | --- |
-| `roadweaver-api-contract-named.jar` | 51,704 | `2D93368FAA9C446F8BC9252AFC330D46807326CC5D8DC9D903016874B00FC5C0` |
-| `roadweaver-api-fabric-devmod.jar` | 52,096 | `847A7356E3DEF94011D7195FD685C4F817D682DAEC69AC1CC0C4695C8B869362` |
+| `roadweaver-api-contract-named.jar` | 51,704 | `61A4C074F741DBEB3BAD91A9EBC95DD271AC4C194F52522A9C34D99D86C436BD` |
+| `roadweaver-api-fabric-devmod.jar` | 52,096 | `2C6CCF2A7FCCD011ACC3C79123B39096B7F30AF183D02DA4B38BF52101B8D0FB` |
 | `plaincraft-worldgen-api-1.3.0.jar` 与 `roadweaver-api-intermediary.jar` | 55,447 | `7765170BF4B4A290C8DD9C0C11D8551C3A047A49E6E1DD3BD7C411C0348906B9` |
 
 ## 2026-12-25 长城启动提交交接

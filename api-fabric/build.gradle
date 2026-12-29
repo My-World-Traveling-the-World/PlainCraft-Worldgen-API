@@ -80,6 +80,8 @@ components.java {
 tasks.register('devModJar', Jar) {
     group = 'build'
     description = 'Loadable named variant of the api mod, for downstream dev runs and gametests.'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
     archiveBaseName = 'roadweaver-api-fabric'
     archiveVersion = ''
     archiveClassifier = 'devmod'

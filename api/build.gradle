@@ -27,6 +27,8 @@ dependencies {
 tasks.register('contractJar', Jar) {
     group = 'build'
     description = 'Named (Mojang-mapped) contract jar for external mods to compileOnly.'
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
     archiveBaseName = 'roadweaver-api-contract'
     archiveVersion = ''
     archiveClassifier = 'named'
