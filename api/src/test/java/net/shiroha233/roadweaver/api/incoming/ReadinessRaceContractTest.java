@@ -19,13 +19,17 @@ public final class ReadinessRaceContractTest {
         riverRemovalInvalidatesUnstartedCallbacks();
         riverReentrantPublicationSupersedesTheOldSnapshot();
         riverLateSubscriptionAndRepeatedPublicationsRemainSupported();
+        riverRepeatedRegistrationDoesNotReplayTwice();
+        riverRemovalPrefersTheRegisteredInstance();
         riverListenerFailureDoesNotStopOtherSubscribers();
         lifecycleRemovalCannotLeakAnInflightRegistration();
         lifecycleReplacementRetiresTheOldRegistration();
         lifecycleReaddingTheSameListenerSurvivesOldCleanup();
+        lifecycleRepeatedRegistrationKeepsOneBinding();
+        lifecycleRemovalPrefersTheRegisteredInstance();
         lifecycleFailedPartialRegistrationIsRemoved();
         committedWallStartupRequiresAnExplicitHealthyCurrentProvider();
-        System.out.println("READINESS-RACE-CONTRACT PASS tests=10");
+        System.out.println("READINESS-RACE-CONTRACT PASS tests=14");
     }
 
     private static void committedWallStartupRequiresAnExplicitHealthyCurrentProvider() {
@@ -126,6 +130,40 @@ public final class ReadinessRaceContractTest {
         RiverReadinessApi.clearListenersForTest();
     }
 
+    private static void riverRepeatedRegistrationDoesNotReplayTwice() {
+        RiverReadinessApi.clearListenersForTest();
+        RiverReadinessApi.markReady("first");
+        var received = new CopyOnWriteArrayList<String>();
+        RiverReadinessListener listener = received::add;
+        require(RiverReadinessApi.addListener(listener), "晚订阅被拒绝");
+        require(RiverReadinessApi.addListener(listener), "重复登记应视为已接受");
+        require(received.equals(List.of("first")), "同一监听器重复收到晚订阅补发：" + received);
+        RiverReadinessApi.reset();
+        require(RiverReadinessApi.markReady("next") == 1, "跨世界重复分发河流通知");
+        RiverReadinessApi.removeListener(listener);
+        require(RiverReadinessApi.listenerCount() == 0, "一次撤销后仍残留河流订阅");
+        RiverReadinessApi.addListener(listener);
+        require(received.equals(List.of("first", "next", "next")), "撤销后重新订阅应补发新世界通知");
+        RiverReadinessApi.clearListenersForTest();
+    }
+
+    private static void riverRemovalPrefersTheRegisteredInstance() {
+        RiverReadinessApi.clearListenersForTest();
+        var first = new EqualListener();
+        var second = new EqualListener();
+        var third = new EqualListener();
+        RiverReadinessApi.addListener(first);
+        RiverReadinessApi.addListener(second);
+        RiverReadinessApi.addListener(third);
+        RiverReadinessApi.removeListener(second);
+        RiverReadinessApi.markReady("streams");
+        require(first.calls == 1 && second.calls == 0 && third.calls == 1, "河流撤销误删较早的相等实例");
+        RiverReadinessApi.removeListener(new EqualListener());
+        RiverReadinessApi.markReady("streams");
+        require(first.calls == 1 && third.calls == 2, "河流撤销应兼容首个 equals 匹配");
+        RiverReadinessApi.clearListenersForTest();
+    }
+
     private static void riverListenerFailureDoesNotStopOtherSubscribers() {
         RiverReadinessApi.clearListenersForTest();
         RiverReadinessApi.addListener(id -> { throw new IllegalStateException("预期的监听器失败"); });
@@ -204,6 +242,8 @@ public final class ReadinessRaceContractTest {
         var registration = start(() -> PlanningLifecycleApi.addListener(listener));
         try {
             await(entered);
+            require(PlanningLifecycleApi.addListener(listener), "在途注册期间重复登记被拒绝");
+            require(listeners.isEmpty(), "在途注册期间向后端提交了第二份绑定");
             PlanningLifecycleApi.removeListener(listener);
             require(PlanningLifecycleApi.addListener(listener), "重加监听器被拒绝");
         } finally {
@@ -214,6 +254,54 @@ public final class ReadinessRaceContractTest {
         PlanningLifecycleApi.removeListener(listener);
         require(listeners.isEmpty(), "重加的监听器不能撤销");
         resetLifecycle();
+    }
+
+    private static void lifecycleRepeatedRegistrationKeepsOneBinding() {
+        resetLifecycle();
+        var backend = new TestBackend(false);
+        var received = new CopyOnWriteArrayList<String>();
+        var listener = new PlanningLifecycleListener() {
+            @Override public void onInitialGenerationStart() { received.add("start"); }
+        };
+        require(PlanningLifecycleApi.addListener(listener), "首次排队被拒绝");
+        require(PlanningLifecycleApi.addListener(listener), "重复排队应视为已接受");
+        require(PlanningLifecycleApi.pendingCount() == 1, "重复排队产生多份待绑定订阅");
+        RoadWeaverApi.installBackend(backend.proxy);
+        require(PlanningLifecycleApi.addListener(listener), "已绑定监听器重复登记应视为已接受");
+        for (var subscribed : backend.listeners) subscribed.onInitialGenerationStart();
+        require(received.equals(List.of("start")), "同一监听器重复收到规划事件：" + received);
+        PlanningLifecycleApi.removeListener(listener);
+        require(backend.listeners.isEmpty(), "一次撤销后仍残留规划监听器");
+        resetLifecycle();
+    }
+
+    private static void lifecycleRemovalPrefersTheRegisteredInstance() {
+        resetLifecycle();
+        var backend = new TestBackend(false);
+        var first = new EqualListener();
+        var second = new EqualListener();
+        var third = new EqualListener();
+        PlanningLifecycleApi.addListener(first);
+        PlanningLifecycleApi.addListener(second);
+        PlanningLifecycleApi.addListener(third);
+        PlanningLifecycleApi.removeListener(second);
+        RoadWeaverApi.installBackend(backend.proxy);
+        for (var subscribed : backend.listeners) subscribed.onInitialGenerationStart();
+        require(first.calls == 1 && second.calls == 0 && third.calls == 1, "规划撤销误删较早的相等实例");
+        PlanningLifecycleApi.removeListener(new EqualListener());
+        for (var subscribed : backend.listeners) subscribed.onInitialGenerationStart();
+        require(first.calls == 1 && third.calls == 2, "规划撤销应兼容首个 equals 匹配");
+        require(backend.listeners.size() == 1, "规划撤销后仍残留旧绑定");
+        resetLifecycle();
+    }
+
+    private static final class EqualListener implements PlanningLifecycleListener, RiverReadinessListener {
+        int calls;
+
+        @Override public void onRiversReady(String providerId) { calls++; }
+        @Override public void onInitialGenerationStart() { calls++; }
+        @Override public boolean equals(Object other) { return other instanceof EqualListener; }
+        @Override public int hashCode() { return 1; }
     }
 
     private static void lifecycleFailedPartialRegistrationIsRemoved() {

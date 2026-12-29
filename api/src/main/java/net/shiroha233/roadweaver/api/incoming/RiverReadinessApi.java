@@ -28,6 +28,7 @@ public final class RiverReadinessApi {
 
     /**
      * 注册监听器。若河流已经就绪，<b>立即以当前提供方 id 补发一次</b>。
+     * 同一实例在注销前重复登记沿用原订阅，避免重复补发。
      *
      * @return {@code true} 表示已接受；{@code false} 仅当传入 {@code null}
      */
@@ -35,10 +36,12 @@ public final class RiverReadinessApi {
         if (listener == null) {
             return false;
         }
-        Subscription subscription = new Subscription(listener);
+        Subscription subscription;
         String provider;
         long publishedGeneration;
         synchronized (LOCK) {
+            if (findInstance(listener) != null) return true;
+            subscription = new Subscription(listener);
             LISTENERS.add(subscription);
             provider = readyProviderId;
             publishedGeneration = generation;
@@ -49,19 +52,28 @@ public final class RiverReadinessApi {
         return true;
     }
 
-    /** 注销监听器。 */
+    private static Subscription findInstance(RiverReadinessListener listener) {
+        for (Subscription subscription : LISTENERS) {
+            if (subscription.listener == listener) return subscription;
+        }
+        return null;
+    }
+
+    /** 优先注销同一实例，未找到时兼容旧调用方，注销首个 equals 匹配项。 */
     public static void removeListener(RiverReadinessListener listener) {
         if (listener == null) {
             return;
         }
         synchronized (LOCK) {
-            for (Subscription subscription : LISTENERS) {
-                if (listener.equals(subscription.listener)) {
-                    subscription.active = false;
-                    LISTENERS.remove(subscription);
-                    return;
-                }
+            Subscription match = findInstance(listener);
+            if (match == null) {
+                match = LISTENERS.stream()
+                        .filter(subscription -> listener.equals(subscription.listener))
+                        .findFirst().orElse(null);
             }
+            if (match == null) return;
+            match.active = false;
+            LISTENERS.remove(match);
         }
     }
 

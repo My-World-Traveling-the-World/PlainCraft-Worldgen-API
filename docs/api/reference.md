@@ -130,8 +130,8 @@
 
 | 方法签名 | 说明与返回值 |
 | --- | --- |
-| `public static boolean addListener(PlanningLifecycleListener listener)` | `listener == null` 返回 `false`；后端未注入（`backend == null`）时加入内部待注册队列并返回 `true`；后端已注入时立即向后端注册，仅当后端抛 `RuntimeException \| LinkageError` 时返回 `false` |
-| `public static void removeListener(PlanningLifecycleListener listener)` | `listener == null` 直接返回；使一份匹配订阅失效，并从原后端撤销对应绑定；在途注册结束后补做撤销，后端异常记录警告 |
+| `public static boolean addListener(PlanningLifecycleListener listener)` | `null` 返回 `false`。同一实例重复登记时沿用已有订阅并返回 `true`。首次登记按后端状态排队或立即绑定，当前绑定抛 `RuntimeException \| LinkageError` 时返回 `false` |
+| `public static void removeListener(PlanningLifecycleListener listener)` | 忽略 `null`。优先注销同一实例，找不到时注销首个 `equals` 匹配项。从原后端撤销对应绑定，在途注册结束后补做撤销，后端异常记录警告 |
 | `public static void flushPending(RoadWeaverBackend backend)` | **内部用**，由 `RoadWeaverApi.installBackend` 调用；仅处理当前后端，替换时迁移有效订阅，卸载时恢复待绑定，注册失败的当前订阅会被撤销 |
 | `public static int pendingCount()` | **内部诊断/测试用**，返回等待绑定的监听器数量，已绑定及正在注册的订阅不计入 |
 | `public static void clearPendingForTest()` | **仅测试用**，清空排队队列 |
@@ -216,8 +216,8 @@
 
 | 方法签名 | 参数、返回值与语义 |
 | --- | --- |
-| `public static boolean addListener(RiverReadinessListener listener)` | `listener == null` 返回 `false`；注册成功后，若 `readyProviderId != null`（河流已经就绪），**立即补发一次** `listener.onRiversReady(provider)`，然后返回 `true` |
-| `public static void removeListener(RiverReadinessListener listener)` | `listener == null` 忽略；从监听器列表移除 |
+| `public static boolean addListener(RiverReadinessListener listener)` | `null` 返回 `false`。河流已就绪时，新订阅立即补发一次 `listener.onRiversReady(provider)`。同一实例重复登记时复用原订阅。两者均返回 `true` |
+| `public static void removeListener(RiverReadinessListener listener)` | 忽略 `null`。优先注销同一实例，找不到时注销首个 `equals` 匹配项 |
 | `public static boolean isReady()` | 是否已有提供方报告过就绪且此后未调用 `reset()` |
 | `public static String readyProviderId()` | 最近一次报告就绪的提供方 ID；未就绪时为 `null` |
 | `public static int listenerCount()` | 当前已注册监听器数量 |

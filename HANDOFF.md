@@ -1,5 +1,19 @@
 # 世界生成 API 开发交接记录
 
+## 2026-12-29 同一实例重复订阅
+
+`RiverReadinessApi` 和 `PlanningLifecycleApi` 在注册表锁内按监听器实例去重。连续两次登记同一实例，晚订阅补发和待绑定项均由 2 次降至 1 次。排队、正在绑定和已绑定期间均复用原订阅。注销后重加会建立新订阅，世界切换后的新发布和同一世界的多次独立发布仍分别通知。已认领的回调允许执行完毕。
+
+多个 `equals` 相等的监听器实例可以分别订阅。注销优先撤销指定实例，该实例没有登记时兼容旧调用方，撤销最早登记的 `equals` 匹配项。两条总线各有一项回归同时核对这两种情况。
+
+JDK 21、Gradle 8.8 执行 `build :api:contractJar :api-fabric:devModJar :api-fabric:contractIntermediaryJar --offline --dependency-verification=strict --max-workers=2 --no-parallel --rerun-tasks`，23 项任务全部执行成功。预览 41 个校验点、生命周期、就绪与并发 14 个场景及独立验包通过。日志见 `build/verification-api-listener-identity-20261229.log`，结果限于离线契约和本地构件。
+
+| 构件 | 字节 | SHA-256 |
+| --- | ---: | --- |
+| `roadweaver-api-contract-named.jar` | 51,704 | `2D93368FAA9C446F8BC9252AFC330D46807326CC5D8DC9D903016874B00FC5C0` |
+| `roadweaver-api-fabric-devmod.jar` | 52,096 | `847A7356E3DEF94011D7195FD685C4F817D682DAEC69AC1CC0C4695C8B869362` |
+| `plaincraft-worldgen-api-1.3.0.jar` 与 `roadweaver-api-intermediary.jar` | 55,447 | `7765170BF4B4A290C8DD9C0C11D8551C3A047A49E6E1DD3BD7C411C0348906B9` |
+
 ## 2026-12-25 长城启动提交交接
 
 新增默认 `false` 的 `GreatWallReadiness.isStartupCommitted()`，并增加门面同名查询。门面每次读取同一个提供方，同时要求非终态失败、明确提交及 `isReady()`。缺失或异常返回 `false`。完整提交要求当前启动计划持久化与完整保护发布，消费方可据此省去重复五秒宽限。

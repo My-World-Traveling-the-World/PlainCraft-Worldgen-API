@@ -35,7 +35,7 @@ public final class PlanningLifecycleApi {
      * 注册监听器。
      *
      * <p>后端已注入时立即注册；未注入时<b>排队</b>，等 {@link RoadWeaverApi#installBackend}
-     * 之后自动补注册。</p>
+     * 之后自动补注册。同一实例在注销前重复登记沿用原订阅，排队和绑定期间也适用。</p>
      *
      * @return {@code true} 表示<b>已被接受</b>（立即注册成功，或已排队等待补注册）；
      *         {@code false} 仅当传入 {@code null}，或后端在注册时抛异常
@@ -46,6 +46,7 @@ public final class PlanningLifecycleApi {
         }
         Delivery delivery;
         synchronized (LOCK) {
+            if (findInstance(listener) != null) return true;
             Subscription subscription = new Subscription(listener);
             SUBSCRIPTIONS.add(subscription);
             RoadWeaverBackend backend = RoadWeaverApi.backend();
@@ -54,21 +55,33 @@ public final class PlanningLifecycleApi {
         return delivery == null || deliver(delivery);
     }
 
-    /** 注销一份匹配订阅；尚未通过绑定有效性检查的回调失效，已经通过的回调允许结束。 */
+    private static Subscription findInstance(PlanningLifecycleListener listener) {
+        for (Subscription subscription : SUBSCRIPTIONS) {
+            if (subscription.listener == listener) return subscription;
+        }
+        return null;
+    }
+
+    /**
+     * 优先注销同一实例，未找到时兼容旧调用方，注销首个 equals 匹配项。
+     * 尚未通过绑定有效性检查的回调失效，已经通过的回调允许结束。
+     */
     public static void removeListener(PlanningLifecycleListener listener) {
         if (listener == null) {
             return;
         }
-        Delivery delivery = null;
+        Delivery delivery;
         synchronized (LOCK) {
-            for (Subscription subscription : SUBSCRIPTIONS) {
-                if (listener.equals(subscription.listener)) {
-                    subscription.active = false;
-                    SUBSCRIPTIONS.remove(subscription);
-                    delivery = subscription.delivery;
-                    break;
-                }
+            Subscription match = findInstance(listener);
+            if (match == null) {
+                match = SUBSCRIPTIONS.stream()
+                        .filter(subscription -> listener.equals(subscription.listener))
+                        .findFirst().orElse(null);
             }
+            if (match == null) return;
+            match.active = false;
+            SUBSCRIPTIONS.remove(match);
+            delivery = match.delivery;
         }
         if (delivery != null) detach(delivery);
     }

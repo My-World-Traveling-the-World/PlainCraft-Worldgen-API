@@ -12,6 +12,10 @@
 | **规划生命周期总线** | `RoadWeaverBackend`（由 RoadWeaver 后端触发） | `PlanningLifecycleApi` + `PlanningLifecycleListener` | 后端未就绪时在 `api` 队列暂存 | ❌ 仅补注册已排队监听器，不补发历史事件 | 通知 Streams「道路初始生成开始/结束」 |
 | **施工完工通知** | `WorldgenPreviewApi.completed` | `WorldgenPreviewApi.addListener` + `Listener` | `api` 模块内置 `CopyOnWriteArrayList` | ❌ | 通知远景消费者在自身预算内刷新已落块区块 |
 
+河流就绪和规划生命周期总线均按监听器实例去重。重复传入同一个对象时，`addListener` 返回 `true` 并复用已有订阅，河流晚订阅仅补发一次，规划监听器仅排队或绑定一次。
+
+不同对象即使 `equals` 相等，也能分别订阅。`removeListener` 优先撤销传入对象本身。若该实例没有登记，则按登记顺序撤销首个 `equals` 匹配的订阅。注销后重新登记按新订阅处理。
+
 ---
 
 ## 1. 河流就绪事件：`RiverReadinessApi` / `RiverReadinessBroadcast`
