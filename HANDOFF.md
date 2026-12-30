@@ -1,5 +1,11 @@
 # 世界生成 API 开发交接记录
 
+## 2026-12-30　1.4.0 走廊预检
+
+`CorridorPlanning` 为独立可选接口。AutoGen 0.7.50 先请求沿线河网，再执行区域预检，最后请求孤村补接。调用方在服务端线程发起，后端通过 `BooleanSupplier` 感知取消。详见[接口参考](docs/api/reference.md#corridorplanning)。
+
+离线重新执行 20 个构建任务，含生命周期、41 项预览检查、14 项就绪竞态检查和独立成品验包。WAYFARING 已部署 `plaincraft-worldgen-api-1.4.0.jar`（SHA-256 前缀 `942e4a5364bb`）。使用实际安装包通过 Fabric Loader 离线核对两项后端方法签名和 Chunky 命令注册。真实世界中的补接和河流施工待复测。
+
 ## 2026-12-29 同一实例重复订阅
 
 `RiverReadinessApi` 和 `PlanningLifecycleApi` 在注册表锁内按监听器实例去重。连续两次登记同一实例，晚订阅补发和待绑定项均由 2 次降至 1 次。排队、正在绑定和已绑定期间均复用原订阅。注销后重加会建立新订阅，世界切换后的新发布和同一世界的多次独立发布仍分别通知。已认领的回调允许执行完毕。

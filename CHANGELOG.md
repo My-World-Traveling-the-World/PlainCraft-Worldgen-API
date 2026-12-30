@@ -4,6 +4,10 @@
 
 ---
 
+## 1.4.0 · 2026-12-30
+
+新增可选接口 `CorridorPlanning`，让 Chunky 使用实际区块清单请求河网预热和沿线村庄补接。调用方通过 `RoadWeaverApi.backend() instanceof CorridorPlanning` 判断支持情况。现有 `RoadWeaverBackend` 实现可以沿用原有区域预检。
+
 ## 1.3.0 维护修订 · 2026-12-22
 
 - 负载快照公开构造器固定来源列表，外部修改原列表与已发布快照隔离。

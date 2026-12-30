@@ -39,12 +39,12 @@ Windows PowerShell：
 | `:api:contractJar` | 打包 `:api` 主源码集 compiled classes | `api/build/contract/roadweaver-api-contract-named.jar`<br>供下游 `named`（Mojang 官方映射）工程 `compileOnly` 使用，故意不带版本号 |
 | `:api-fabric:devModJar` | 合并 `:api` 与 `:api-fabric` 资源（含 `fabric.mod.json`） | `api-fabric/build/contract/roadweaver-api-fabric-devmod.jar`<br>供下游开发环境 `modLocalRuntime`（`runClient` / `runServer` / `runGameTest`）加载 |
 | `:api-fabric:contractIntermediaryJar` | 复制 `:api-fabric:remapJar` 产物到无版本号路径 | `api-fabric/build/contract/roadweaver-api-intermediary.jar`<br>供 `intermediary` 源码工程（如 `tanshugetrees`）及生产映射烟测使用 |
-| `:api-fabric:build` | 执行 `shadowJar` → `remapJar` → `check`（包含 `verifyStandaloneApi`） | `api-fabric/build/libs/plaincraft-worldgen-api-1.3.0.jar`<br>放入整合包 `mods/` 的最终发行成品 |
+| `:api-fabric:build` | 执行 `shadowJar` → `remapJar` → `check`（包含 `verifyStandaloneApi`） | `api-fabric/build/libs/plaincraft-worldgen-api-1.4.0.jar`<br>放入整合包 `mods/` 的最终发行成品 |
 | `:api:check` | 执行预览、生命周期与并发三套离线契约 | 当前由下列三个 `JavaExec` 任务执行实际行为校验 |
 | `:api:previewContractTest` | 直接运行 `WorldgenPreviewContractTest.main()` | 预览、地图、负载快照及就绪枚举合计 41 个校验点，输出 `PREVIEW-CONTRACT PASS checks=41`，计数来自实际成功断言 |
 | `:api:lifecycleContractTest` | 直接运行 `PlanningLifecycleContractTest.main()` | 验证回调内切换后端、撤销与补注册，输出 `LIFECYCLE-CONTRACT PASS` |
 | `:api:readinessRaceContractTest` | 直接运行 `ReadinessRaceContractTest.main()` | 14 个场景覆盖并发、重入、重复登记、相等实例注销及长城启动提交，输出 `READINESS-RACE-CONTRACT PASS tests=14` |
-| `:api-fabric:verifyStandaloneApi` | 由 `gradle/standalone-api.gradle` 挂接到 `:api-fabric:check` | 校验发行包结构与元数据纯净度，输出 `[API-STANDALONE] PASS plaincraft-worldgen-api-1.3.0.jar` |
+| `:api-fabric:verifyStandaloneApi` | 由 `gradle/standalone-api.gradle` 挂接到 `:api-fabric:check` | 校验发行包结构与元数据纯净度，输出 `[API-STANDALONE] PASS plaincraft-worldgen-api-1.4.0.jar` |
 
 ---
 

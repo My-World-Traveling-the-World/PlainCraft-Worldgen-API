@@ -28,7 +28,7 @@ Windows PowerShell 下：
 | `api/build/contract/roadweaver-api-contract-named.jar` | Official Mojang (`named`) | 使用 Mojang 官方映射的下游模组 `compileOnly` / `testImplementation` |
 | `api-fabric/build/contract/roadweaver-api-fabric-devmod.jar` | Official Mojang (`named`) | 开发期客户端/服务端运行与 GameTest (`modLocalRuntime`)，内含 `fabric.mod.json` |
 | `api-fabric/build/contract/roadweaver-api-intermediary.jar` | Intermediary | 基于 `intermediary` 映射开发或反编译重建的模组（如 `tanshugetrees`）及生产映射烟测 |
-| `api-fabric/build/libs/plaincraft-worldgen-api-1.3.0.jar` | Intermediary（重映射成品） | 放入正式整合包 `mods/` 的最终发行 Mod JAR |
+| `api-fabric/build/libs/plaincraft-worldgen-api-1.4.0.jar` | Intermediary（重映射成品） | 放入正式整合包 `mods/` 的最终发行 Mod JAR |
 
 > [!TIP]
 > `build/contract/` 下的三个 JAR 刻意**不带版本号**，以便每次 `roadweaver_api` 升级版本时无需逐个修改所有下游工程的 `build.gradle`。
@@ -100,7 +100,7 @@ dependencies {
 ```json
 {
   "depends": {
-    "roadweaver_api": ">=1.3.0"
+    "roadweaver_api": ">=1.4.0"
   }
 }
 ```
@@ -111,7 +111,8 @@ dependencies {
 | --- | --- |
 | `>=1` | `1.1.2` 基线全部接口（`RoadWeaverApi`、`RoadNetworkApi`、`StructureReservationApi`、`PlanningLifecycleApi`、`PlanningReadinessApi`、`RiverReadinessApi`、`GreatWallReadinessApi`、`CruiseSignalsApi`、`ChunkyRuntimeApi`、`RoadLoadSignals*`、`StreamsThreadControl`） |
 | `>=1.2.0` | 在基线之上还使用 `WorldgenPreviewApi` 只读远景与 `completed` 通知 |
-| `>=1.3.0` | 使用 `RoadOverlayApi` 三维道路地图契约（或随最新生态基线对齐） |
+| `>=1.3.0` | 使用 `RoadOverlayApi` 三维道路地图契约 |
+| `>=1.4.0` | 使用 `CorridorPlanning` 预热走廊河网和检查村庄接路 |
 
 > 特殊软依赖场景（例如 `plaincraft-autotune` 在 `preLaunch` 阶段运行且允许不装 `roadweaver_api` 独立启动）：可在 `build.gradle` 中使用 `compileOnly` 并在调用前自行做好软依赖或运行期加载策略处理；通常情形均推荐在 `fabric.mod.json` 显式声明 `depends`。
 

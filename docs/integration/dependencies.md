@@ -8,11 +8,11 @@
 
 | 模组仓库 | `fabric.mod.json` 中的 `roadweaver_api` | Gradle 引入的契约件 | 备注 |
 | --- | --- | --- | --- |
-| `roadweaver-next` | `>=1.3.0` | `named` (`compileOnly` / `testImplementation`)<br>`devmod` (`modLocalRuntime`)<br>`intermediary`（打包校验参考） | 道路实现方；通过 `separate-road-api.gradle` 校验自身打出的发行包中不包含内嵌 `roadweaver_api` |
+| `roadweaver-next` | `>=1.4.0` | `named` (`compileOnly` / `testImplementation`)<br>`devmod` (`modLocalRuntime`)<br>`intermediary`（打包校验参考） | 道路实现方；通过 `separate-road-api.gradle` 校验自身打出的发行包中不包含内嵌 `roadweaver_api` |
 | `streams-reflowing-src` | `>=1.2.0` | `named` (`compileOnly`)<br>`devmod` (`modLocalRuntime`) | 河流预热、线程控制与 `"rivers"` 远景 |
 | `plaincraft-great-wall` | `>=1.2.0` | `named` (`compileOnly`)<br>`devmod` (`modLocalRuntime`)<br>`intermediary`（`smoke-tests.gradle`） | 长城就绪、河流订阅与 `"great_wall"` 远景 |
 | `tanshugetrees` | `>=1.2.0` | `intermediary` (`compileOnly` / `testImplementation` / `modLocalRuntime`) | 源码基于 intermediary 映射（`class_3218` / `class_2338`），因此消费 intermediary 契约 |
-| `plaincraft-chunky-autogen` | `>=1` | `named` (`compileOnly`) | 运行期由玩家安装的 `plaincraft-worldgen-api` 满足强依赖 |
+| `plaincraft-chunky-autogen` | `>=1.4.0` | `named` (`compileOnly`) | 运行期由玩家安装的 `plaincraft-worldgen-api` 满足强依赖 |
 | `plaincraft-hyperspeed-lod-cruise` | `>=1` | `named` (`compileOnly`) | 提供 `CruiseSignals` 与 `RoadLoadSignals` |
 | `plaincraft-twilight-teleport-intent-filter` | `>=1` | `named` (`compileOnly`)<br>`devmod` (`modLocalRuntime`) | 提供传送期 `RoadLoadSignals` |
 | `plaincraft-autotune` | *未在 `depends` 中声明* | `named` (`compileOnly`) | 仅在 `preLaunch` 调 `ChunkyRuntimeApi.reloadSettings()`，刻意不硬性要求加载 `roadweaver_api` |

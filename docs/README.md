@@ -1,6 +1,6 @@
 # 文档中心 · PlainCraft Worldgen API
 
-欢迎查阅 **PlainCraft Worldgen API**（Mod ID：`roadweaver_api`，当前版本 `1.3.0`）的开发者文档。
+欢迎查阅 **PlainCraft Worldgen API**（Mod ID：`roadweaver_api`，当前版本 `1.4.0`）的开发者文档。
 
 本前置库专为 Minecraft `1.21.1`（Fabric Loader `>=0.16.10`，Java `21`）设计，通过物理隔离的公开契约替代跨模组反射与 `@Pseudo @Mixin`。
 
@@ -11,7 +11,7 @@
 ### 1. API 使用与参考
 - [API 包总览与发现机制](api/README.md) —— 三大包结构、服务发现机制（`RoadWeaverBackend` 与独立内存注册表）、线程与异常语义
 - [快速上手与 Gradle 接入](api/getting-started.md) —— 本地契约 JAR（`named` / `devmod` / `intermediary`）构建与下游 `build.gradle` / `fabric.mod.json` 配置
-- [API 完整参考（全部 27 个公开类型）](api/reference.md) —— 逐类列出包名、精确签名、参数/返回值、线程安全、缺失降级语义与稳定度
+- [API 完整参考（全部 28 个公开类型）](api/reference.md) —— 逐类列出包名、精确签名、参数/返回值、线程安全、缺失降级语义与稳定度
 - [事件与生命周期总线](api/events.md) —— `RiverReadinessApi` / `RiverReadinessBroadcast`、`PlanningLifecycleApi` 与 `WorldgenPreviewApi.Listener`
 - [可编译集成示例](api/examples.md) —— 贴合真实源码签名的 Java 与 Gradle 接入范例
 

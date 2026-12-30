@@ -1,6 +1,6 @@
 # API 包总览与发现机制
 
-**PlainCraft Worldgen API**（`API_VERSION = 1`）共有 **27 个顶层公开类型**，分布于 `net.shiroha233.roadweaver.api` 及其两个子包 `.incoming` 和 `.outgoing`。
+**PlainCraft Worldgen API**（`API_VERSION = 1`）共有 **28 个顶层公开类型**，分布于 `net.shiroha233.roadweaver.api` 及其两个子包 `.incoming` 和 `.outgoing`。
 
 ---
 
@@ -21,7 +21,7 @@
 | 包名 | 顶层类型数 | 设计定位 |
 | --- | :---: | --- |
 | `net.shiroha233.roadweaver.api` | 3 | 核心服务定位门面 `RoadWeaverApi`、仅由道路本体实现的 `RoadWeaverBackend` SPI、路网操作门面 `RoadNetworkApi` |
-| `net.shiroha233.roadweaver.api.incoming` | 10 | 消费方调用入口：结构预留、规划生命周期、区域规划就绪度、河流就绪订阅、长城/巡航/Chunky 状态查询 |
+| `net.shiroha233.roadweaver.api.incoming` | 11 | 消费方调用入口：结构预留、规划生命周期、区域规划就绪度、走廊预检、河流就绪订阅、长城/巡航/Chunky 状态查询 |
 | `net.shiroha233.roadweaver.api.outgoing` | 14 | 提供方接口与独立内存注册表：负载信号聚合、线程控制命令通道、只读远景 `WorldgenPreviewApi`、三维道路地图 `RoadOverlayApi` |
 
 ---

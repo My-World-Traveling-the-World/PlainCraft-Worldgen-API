@@ -6,7 +6,7 @@
 
 专为 Minecraft 1.21.1 Fabric 世界生成与性能调度生态设计的**纯契约、零实现前置库**。
 
-[![Version](https://img.shields.io/badge/Version-1.3.0-2ea44f?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.4.0-2ea44f?style=flat-square)](CHANGELOG.md)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a?style=flat-square)](https://minecraft.net)
 [![Fabric Loader](https://img.shields.io/badge/Fabric%20Loader-%3E%3D0.16.10-dbd0b4?style=flat-square)](https://fabricmc.net)
 [![Java](https://img.shields.io/badge/Java-21-orange?style=flat-square)](https://adoptium.net)
@@ -60,7 +60,7 @@ flowchart LR
 
 ## 接口总览
 
-当前 API（`API_VERSION = 1`，产品版本 `1.3.0`）共包含 **27 个顶层公开类型**，按职责分布于 3 个包内。完整签名、线程模型与降级语义请查阅 [API 完整参考](docs/api/reference.md)。
+当前 API（`API_VERSION = 1`，产品版本 `1.4.0`）共包含 **28 个顶层公开类型**，按职责分布于 3 个包内。完整签名、线程模型与降级语义请查阅 [API 完整参考](docs/api/reference.md)。
 
 ### `net.shiroha233.roadweaver.api`（核心门面与后端契约 · 3 个类型）
 
@@ -70,7 +70,7 @@ flowchart LR
 | `RoadWeaverBackend` | `interface` | 仅由 RoadWeaver 实现的后端 SPI（结构预留、生命周期、就绪、路网） |
 | `RoadNetworkApi` | `final class` | 外部模组登记结构端点、确保两点连通与异步区域规划门面 |
 
-### `net.shiroha233.roadweaver.api.incoming`（消费方查询与订阅 · 10 个类型）
+### `net.shiroha233.roadweaver.api.incoming`（消费方查询与订阅 · 11 个类型）
 
 | 类型 | 种类 | 用途 |
 | --- | --- | --- |
@@ -78,6 +78,7 @@ flowchart LR
 | `PlanningLifecycleApi` | `final class` | 初始生成生命周期监听注册与未注入后端时的队列缓冲 |
 | `PlanningLifecycleListener` | `interface` | 初始生成开始/结束回调及 `InitialGenerationSummary`（含已废弃 `onRiversPrewarmed`） |
 | `PlanningReadinessApi` | `final class` | 32×32 区块区域规划状态查询、请求与 Chunky 预检/独占让路通知 |
+| `CorridorPlanning` | `interface` | 可选道路后端能力。按长城或巨构选区预热河网，区域检查后复核两侧村庄 |
 | `ReadinessState` | `enum` | 五态区域就绪枚举（`READY`、`NOT_STARTED`、`IN_PROGRESS`、`BLOCKED`、`UNKNOWN`） |
 | `RiverReadinessApi` | `final class` | 独立于道路后端的河流就绪内存总线，支持晚订阅立即补发 |
 | `RiverReadinessListener` | `@FunctionalInterface` | 河流就绪回调接口 `onRiversReady(String providerId)` |
@@ -111,7 +112,7 @@ flowchart LR
 ### 1. 玩家与整合包安装（运行时）
 
 - 要求：**Minecraft `1.21.1`**、**Fabric Loader `>=0.16.10`**、**Java `21+`**。
-- 从 [GitHub Releases](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/releases) 下载（或自行构建）`plaincraft-worldgen-api-1.3.0.jar` 并放入 `mods/` 目录。
+- 从 [GitHub Releases](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/releases) 下载（或自行构建）`plaincraft-worldgen-api-1.4.0.jar` 并放入 `mods/` 目录。
 - 单装任意一个兼容模组或全套合装均**只需安装一份**。若升级自旧版 `roadweaver-api-fabric-*.jar`，直接替换即可（两者 Mod ID 均为 `roadweaver_api`）。
 
 ### 2. 模组开发者接入（Gradle）
@@ -148,12 +149,12 @@ dependencies {
 ```json
 {
   "depends": {
-    "roadweaver_api": ">=1.3.0"
+    "roadweaver_api": ">=1.4.0"
   }
 }
 ```
 
-> 按所用接口的最低引入版本选择 `>=1`、`>=1.2.0`（使用 `WorldgenPreviewApi`）或 `>=1.3.0`（使用 `RoadOverlayApi` 或对应下游要求）。详细接入步骤请看 [快速上手指南](docs/api/getting-started.md)。
+> 按所用接口的最低引入版本选择 `>=1`、`>=1.2.0`（使用 `WorldgenPreviewApi`）、`>=1.3.0`（使用 `RoadOverlayApi`）或 `>=1.4.0`（使用 `CorridorPlanning`）。详细接入步骤请看 [快速上手指南](docs/api/getting-started.md)。
 
 ---
 
@@ -179,7 +180,7 @@ dependencies {
 - [📚 文档中心索引](docs/README.md)
 - [🧭 API 包总览与发现机制](docs/api/README.md)
 - [🚀 快速上手与 Gradle 配置](docs/api/getting-started.md)
-- [📖 27 个公开类型完整参考](docs/api/reference.md)
+- [📖 28 个公开类型完整参考](docs/api/reference.md)
 - [📡 事件与生命周期总线](docs/api/events.md)
 - [💻 可编译集成示例](docs/api/examples.md)
 - [🔧 本地构建与验证任务](docs/development/building.md)

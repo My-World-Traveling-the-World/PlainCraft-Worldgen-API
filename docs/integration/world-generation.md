@@ -46,6 +46,8 @@ sequenceDiagram
 
 ## 2. 区块预生成与规划协调（Chunky × RoadWeaver × Streams）
 
+AutoGen 0.7.50 的长城和巨构选区会探测 [CorridorPlanning](../api/reference.md#corridorplanning)。支持时，区域排队前按实际区块清单预热河网，区域检查后、独占派发前复核两侧村庄。圆形选区使用原有区域流程。
+
 在区块批量预生成（`plaincraft-chunky-autogen`）运行期间，`PlanningReadinessApi` 与 `RoadLoadSignals` / `StreamsThreadControl` 共同完成「先让道路规划完，再开足马力生成区块」的双向让路：
 
 1. **选区排队与预检**：`ChunkyRoadAwareCoordinator` 拦截主世界 Chunky 选区，按 `PlanningReadinessApi.REGION_CHUNKS`（`32` 区块）调用 `PlanningReadinessApi.requestRegion(level, rx, rz)` 排队等待 RoadWeaver 就绪，并通过 `setChunkyPreflightActive(true)` 通知道路侧进入预检配合状态。

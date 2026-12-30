@@ -1,6 +1,6 @@
-# API 完整参考（27 个公开类型）
+# API 完整参考（28 个公开类型）
 
-本文档列出 `PlainCraft Worldgen API`（`1.3.0`，`API_VERSION = 1`）中全部 **27 个顶层公开类型**（及其嵌套公开类型）的精确签名、参数、返回值、线程安全模型、异步规则、缺失后端/提供方降级语义、生态调用方及契约稳定度。
+本文档列出 `PlainCraft Worldgen API`（`1.4.0`，`API_VERSION = 1`）中全部 **28 个顶层公开类型**（及其嵌套公开类型）的精确签名、参数、返回值、线程安全模型、异步规则、缺失后端/提供方降级语义、生态调用方及契约稳定度。
 
 ---
 
@@ -8,8 +8,8 @@
 
 1. [`net.shiroha233.roadweaver.api`（3 个类型）](#1-netshiroha233roadweaverapi)
    - [RoadWeaverApi](#roadweaverapi) · [RoadWeaverBackend](#roadweaverbackend) · [RoadNetworkApi](#roadnetworkapi)
-2. [`net.shiroha233.roadweaver.api.incoming`（10 个类型）](#2-netshiroha233roadweaverapiincoming)
-   - [StructureReservationApi](#structurereservationapi) · [PlanningLifecycleApi](#planninglifecycleapi) · [PlanningLifecycleListener](#planninglifecyclelistener) · [PlanningReadinessApi](#planningreadinessapi) · [ReadinessState](#readinessstate) · [RiverReadinessApi](#riverreadinessapi) · [RiverReadinessListener](#riverreadinesslistener) · [GreatWallReadinessApi](#greatwallreadinessapi) · [CruiseSignalsApi](#cruisesignalsapi) · [ChunkyRuntimeApi](#chunkyruntimeapi)
+2. [`net.shiroha233.roadweaver.api.incoming`（11 个类型）](#2-netshiroha233roadweaverapiincoming)
+   - [StructureReservationApi](#structurereservationapi) · [PlanningLifecycleApi](#planninglifecycleapi) · [PlanningLifecycleListener](#planninglifecyclelistener) · [PlanningReadinessApi](#planningreadinessapi) · [CorridorPlanning](#corridorplanning) · [ReadinessState](#readinessstate) · [RiverReadinessApi](#riverreadinessapi) · [RiverReadinessListener](#riverreadinesslistener) · [GreatWallReadinessApi](#greatwallreadinessapi) · [CruiseSignalsApi](#cruisesignalsapi) · [ChunkyRuntimeApi](#chunkyruntimeapi)
 3. [`net.shiroha233.roadweaver.api.outgoing`（14 个类型）](#3-netshiroha233roadweaverapioutgoing)
    - [RiverReadinessBroadcast](#riverreadinessbroadcast) · [GreatWallReadiness](#greatwallreadiness) · [GreatWallReadinessRegistry](#greatwallreadinessregistry) · [CruiseSignals](#cruisesignals) · [CruiseSignalsRegistry](#cruisesignalsregistry) · [ChunkyRuntime](#chunkyruntime) · [ChunkyRuntimeRegistry](#chunkyruntimeregistry) · [LoadKind](#loadkind) · [RoadLoadSignals](#roadloadsignals) · [RoadLoadSignalsRegistry](#roadloadsignalsregistry) · [RoadLoadSnapshot](#roadloadsnapshot) · [StreamsThreadControl](#streamsthreadcontrol) · [WorldgenPreviewApi](#worldgenpreviewapi) · [RoadOverlayApi](#roadoverlayapi)
 
@@ -160,6 +160,19 @@
 - **线程与异常**：所有回调均在**服务端线程**触发，回调内请勿执行长耗时阻塞操作。`roadweaver-next` 在 `InitialGenerationEvents` 中捕获单个监听器的 `RuntimeException | LinkageError` 并记录警告日志，不中断其他监听器或道路生成。
 
 ---
+
+### `CorridorPlanning`
+
+`net.shiroha233.roadweaver.api.incoming.CorridorPlanning` 是 1.4.0 引入的可选接口。使用 `RoadWeaverApi.backend() instanceof CorridorPlanning corridor` 取得实现。后端缺失或未实现该接口时，调用方沿用原有区域预检。
+
+```java
+CompletableFuture<Void> prewarmCorridor(ServerLevel level, long[] chunks, BooleanSupplier current);
+CompletableFuture<Void> connectCorridorVillages(ServerLevel level, long[] chunks, boolean wall, BooleanSupplier current);
+```
+
+调用方在主世界服务端线程发起请求。`chunks` 使用 `ChunkPos.asLong` 编码，数组在异步操作期间保持只读。`current` 可从工作线程读取，取消或切换世界后返回 `false`。`wall` 为真时按长城走向分侧补路。
+
+先等 `prewarmCorridor` 完成，再按区域请求就绪，最后调用 `connectCorridorVillages`。跨刻检查完成状态，异步异常交给选区协调器处理。正常完成表示本轮检查和可行计划的提交已结束，也包含沿线没有可补接村庄的情况。实际方块施工随区块加载进行。
 
 ### `PlanningReadinessApi`
 
