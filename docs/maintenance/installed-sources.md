@@ -28,7 +28,7 @@
 
 ## 全部源码目录对照
 
-下表覆盖 56 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，1 个维护 Voxy 的增量与工具，3 个 TaCZ 可选项目未安装。
+下表覆盖 55 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，3 个 TaCZ 可选项目未安装。
 
 道路开发、构建和回归统一使用 `roadweaver-next`，运行时模组 ID 仍为 `roadweaver`。旧版与原版两个对照工程均已归档。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
 
@@ -86,7 +86,6 @@
 | `tanshugetrees` | `tanshugetrees` | 已启用 |
 | `trade_post` | `tradepost` | 已启用 |
 | `voxy-local` | `voxy` | 已启用，含维度、释放、季节、空叶和线程调度修复 |
-| `voxy-wayfaring` | Voxy 自有补丁与远景工具 | 还原 `voxy-local` 源码树，与上一行共用一个发行包 |
 | `vss-horizon` | `vss` | 已启用 |
 | `wings-ac` | `wings_ac` | 已启用。元数据 modId 由 gradle.properties 展开 |
 | `world-alive-patch` | `plaincraft_world_alive_optimized` | 已启用 |
