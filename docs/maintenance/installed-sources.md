@@ -23,12 +23,13 @@
 | `jecharacters-threadsafe-transformer-patch` | JECharacters `4.5.23+plaincraft.2` 已包含线程局部栈、同步入口和清理逻辑 |
 | `plaincraft-c2me-runtime-qos` | 已合入 C2ME，当前安装件标记为 QoS 0.3.8 |
 | `plaincraft-exposure-lightroom-crash-fix` | 已合入 Exposure；当前 JAR 与本地暗房补丁产物逐条目一致 |
+| `plaincraft-horseshoes` | 已合入 Horseshoes 1.3.3，搬运时马掌 NBT 读写使用实体所在世界的注册表 |
 | `plaincraft-ipla-layingitem-guard` | 已合入 IPLA；字节码含 LayingItemEntity 的 instanceof 守卫 |
 | `plaincraft-scalablelux-queue-patch` | 已合入 ScalableLux，当前安装件标记为 `plaincraft.queues.1` |
 
 ## 全部源码目录对照
 
-下表覆盖 56 个源码目录。其中 48 个对应直接启用模组，5 个生成上游修改包，3 个 TaCZ 可选项目未安装。
+下表覆盖 57 个源码目录。其中 48 个对应直接启用模组，6 个生成上游修改包，3 个 TaCZ 可选项目未安装。
 
 道路开发、构建和回归统一使用 `roadweaver-next`，运行时模组 ID 仍为 `roadweaver`。旧版与原版两个对照工程均已归档。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
 
@@ -58,6 +59,7 @@
 | `plaincraft-height-6000-patch` | `plaincraft_height_6000_patch` | 已启用 |
 | `plaincraft-hyperspeed-lod-cruise` | `plaincraft_hyperspeed_lod_cruise` | 已启用 |
 | `plaincraft-integrated-gpu-opencl-compat` | `plaincraft_integrated_gpu_opencl_compat` | 已启用 |
+| `plaincraft-horseshoes` | `horseshoes` | 补丁已合入上游包 |
 | `plaincraft-ipla-layingitem-guard` | `ipla` | 补丁已合入上游包 |
 | `plaincraft-kaleidoscope-compat` | `plaincraft_kaleidoscope_compat` | 已启用 |
 | `plaincraft-lithostitched-biome-optimizer` | `plaincraft-lithostitched-biome-optimizer` | 已启用 |
