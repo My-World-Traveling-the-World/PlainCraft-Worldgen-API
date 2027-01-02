@@ -1,6 +1,6 @@
 # 本地源码与整合包启用清单
 
-核对于北京时间 2026 年 12 月 19 日。对应用户指定的 WAYFARING 实例 `mods` 目录，直接启用的 JAR 共 524 个。按模组 ID 对照主源码元数据，并单独核对直接修改上游 JAR 的四个补丁工程。嵌套测试模组、历史备份和服务端烟测驱动均排除。
+2027 年 1 月 2 日按 `WAYFARING123457` 实例的 517 个启用 JAR 更新。核对依据包括模组 ID、实际安装文件和补丁入口。表中版本反映本次盘点，构建产物的精确对应关系见各次部署记录。
 
 ## 当前未安装的可选源码
 
@@ -21,13 +21,14 @@
 | 源码目录 | 安装核对 |
 | --- | --- |
 | `jecharacters-threadsafe-transformer-patch` | JECharacters `4.5.23+plaincraft.2` 已包含线程局部栈、同步入口和清理逻辑 |
-| `plaincraft-c2me-runtime-qos` | 已合入 C2ME；当前 JAR 与本地 QoS 0.3.6 产物逐条目一致 |
+| `plaincraft-c2me-runtime-qos` | 已合入 C2ME，当前安装件标记为 QoS 0.3.8 |
 | `plaincraft-exposure-lightroom-crash-fix` | 已合入 Exposure；当前 JAR 与本地暗房补丁产物逐条目一致 |
 | `plaincraft-ipla-layingitem-guard` | 已合入 IPLA；字节码含 LayingItemEntity 的 instanceof 守卫 |
+| `plaincraft-scalablelux-queue-patch` | 已合入 ScalableLux，当前安装件标记为 `plaincraft.queues.1` |
 
 ## 全部源码目录对照
 
-下表当前保留 53 个源码目录，44 个有对应的直接启用模组，4 个补丁已合入上游包，3 个可选项目未安装，2 个道路旧源码目录用于对照。是否加载按文件状态与模组 ID 判定，当前构建是否与安装包逐字节相同需另查部署记录。
+下表覆盖 58 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，1 个维护 Voxy 的增量与工具，3 个可选项目未安装，2 个旧道路目录用于对照。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
 
 | 源码目录 | 对应 ID 或用途 | 当前状态 |
 | --- | --- | --- |
@@ -50,6 +51,7 @@
 | `plaincraft-exploration-map-nostall` | `plaincraft_exploration_map_nostall` | 已启用 |
 | `plaincraft-exposure-lightroom-crash-fix` | `exposure` | 补丁已合入上游包 |
 | `plaincraft-fastmove-playeranimator-compat` | `plaincraft-fastmove-playeranimator-compat` | 已启用 |
+| `plaincraft-fieldguide-etf-compat` | `plaincraft_fieldguide_etf_compat` | 已启用 |
 | `plaincraft-great-wall` | `plaincraft_great_wall` | 已启用 |
 | `plaincraft-height-6000-patch` | `plaincraft_height_6000_patch` | 已启用 |
 | `plaincraft-hyperspeed-lod-cruise` | `plaincraft_hyperspeed_lod_cruise` | 已启用 |
@@ -59,10 +61,12 @@
 | `plaincraft-lithostitched-biome-optimizer` | `plaincraft-lithostitched-biome-optimizer` | 已启用 |
 | `plaincraft-localization-fixes` | `plaincraft-localization-fixes` | 已启用 |
 | `plaincraft-menu-localization` | `plaincraft-menu-localization` | 已启用 |
+| `plaincraft-muonium-quiet` | `plaincraft-muonium-quiet` | 已启用 |
 | `plaincraft-pack-bootstrap` | `plaincraft_pack_bootstrap` | 已启用 |
 | `plaincraft-pocket-repose-stability` | `plaincraft-pocket-repose-stability` | 已启用 |
 | `plaincraft-reactivemusic-seasons` | `plaincraft_reactivemusic_seasons` | 已启用 |
 | `plaincraft-refined-buckets-frog-model-fix` | `plaincraft_refined_buckets_frog_model_fix` | 已启用 |
+| `plaincraft-scalablelux-queue-patch` | `scalablelux` | 补丁已合入上游包 |
 | `plaincraft-soundengine-concurrency-guard` | `plaincraft_soundengine_concurrency_guard` | 已启用 |
 | `plaincraft-spark-config-menu` | `plaincraft_spark_config_menu` | 已启用 |
 | `plaincraft-tacz-gunsmith-render-safety` | `plaincraft_tacz_gunsmith_render_safety` | 未安装 |
@@ -71,7 +75,6 @@
 | `plaincraft-trek-structure-optimizer` | `plaincraft_trek_structure_optimizer` | 已启用 |
 | `plaincraft-twilight-teleport-intent-filter` | `plaincraft_twilight_teleport_intent_filter` | 已启用 |
 | `plaincraft-voicechat-auth-retry` | `plaincraft-voicechat-auth-retry` | 已启用 |
-| `plaincraft-voxy-homeostaticseasons-compat` | `plaincraft_voxy_homeostaticseasons_compat` | 已启用 |
 | `plaincraft-wings-tacz-punchy-render-compat` | `plaincraft_wings_tacz_punchy_render_compat` | 未安装 |
 | `plaincraft-worldgen-api` | `roadweaver_api` | 已启用 |
 | `plaincraft-worldgen-config-menu` | `plaincraft-worldgen-config-menu` | 已启用 |
@@ -81,6 +84,9 @@
 | `RoadWeaver原版仓库` | `roadweaver` | 旧版对照源码，正式开发包来自 roadweaver-next |
 | `streams-reflowing-src` | `streamsreflowing` | 已启用 |
 | `tanshugetrees` | `tanshugetrees` | 已启用 |
+| `trade_post` | `tradepost` | 已启用 |
+| `voxy-local` | `voxy` | 已启用，含维度、释放、季节、空叶和线程调度修复 |
+| `voxy-wayfaring` | Voxy 自有补丁与远景工具 | 还原 `voxy-local` 源码树，与上一行共用一个发行包 |
 | `vss-horizon` | `vss` | 已启用 |
 | `wings-ac` | `wings_ac` | 已启用。元数据 modId 由 gradle.properties 展开 |
 | `world-alive-patch` | `plaincraft_world_alive_optimized` | 已启用 |
