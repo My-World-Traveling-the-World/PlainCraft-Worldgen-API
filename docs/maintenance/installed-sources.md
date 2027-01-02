@@ -28,7 +28,7 @@
 
 ## 全部源码目录对照
 
-下表覆盖 55 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，3 个 TaCZ 可选项目未安装。
+下表覆盖 56 个源码目录。其中 48 个对应直接启用模组，5 个生成上游修改包，3 个 TaCZ 可选项目未安装。
 
 道路开发、构建和回归统一使用 `roadweaver-next`，运行时模组 ID 仍为 `roadweaver`。旧版与原版两个对照工程均已归档。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
 
@@ -82,6 +82,7 @@
 | `plaincraft-worldgen-config-menu` | `plaincraft-worldgen-config-menu` | 已启用 |
 | `punchy-third-person` | `plaincraft_punchy_third_person` | 已启用 |
 | `roadweaver-next` | `roadweaver` | 已启用 |
+| `seasonblend` | `seasonblend` | 已启用 |
 | `streams-reflowing-src` | `streamsreflowing` | 已启用 |
 | `tanshugetrees` | `tanshugetrees` | 已启用 |
 | `trade_post` | `tradepost` | 已启用 |

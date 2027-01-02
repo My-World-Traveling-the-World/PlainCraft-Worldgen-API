@@ -1,25 +1,12 @@
-<div align="center">
+# ![云游四海 · 世界生成 API · WORLDGEN API](docs/plaincraft-cover.png)
 
-# 🔌 云游四海 · 公共世界生成 API
+**[云游四海](https://github.com/My-World-Traveling-the-World)**　·　Minecraft 1.21.1　·　Fabric　·　Java 21　·　`1.4.0`
 
-### PlainCraft Worldgen API
+三个生成模组共用一份 `roadweaver_api`。河网就绪后长城选线，长城公布占地后道路再规划。`1.4.0` 增加沿线规划接口，供长城和巨构方向的预生成任务调用。
 
-专为 Minecraft 1.21.1 Fabric 世界生成与性能调度生态设计的**纯契约、零实现前置库**。
+[接口总览](#接口总览)　·　[快速接入](#快速接入)　·　[生态联动](#生态联动)　·　[API 文档](docs/README.md)　·　[已知问题](docs/maintenance/known-issues.md)
 
-[![Version](https://img.shields.io/badge/Version-1.4.0-2ea44f?style=flat-square)](CHANGELOG.md)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1-62b47a?style=flat-square)](https://minecraft.net)
-[![Fabric Loader](https://img.shields.io/badge/Fabric%20Loader-%3E%3D0.16.10-dbd0b4?style=flat-square)](https://fabricmc.net)
-[![Java](https://img.shields.io/badge/Java-21-orange?style=flat-square)](https://adoptium.net)
-[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/My-World-Traveling-the-World/PlainCraft-Worldgen-API?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/stargazers)
-[![GitHub Issues](https://img.shields.io/github/issues/My-World-Traveling-the-World/PlainCraft-Worldgen-API?style=flat-square)](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/issues)
-[![Release Workflow](https://img.shields.io/github/actions/workflow/status/My-World-Traveling-the-World/PlainCraft-Worldgen-API/release-api.yml?style=flat-square&label=Release)](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/actions/workflows/release-api.yml)
-
-[接口总览](#接口总览) · [快速接入](#快速接入) · [生态联动](#生态联动) · [API 文档](docs/README.md) · [已知问题](docs/maintenance/known-issues.md)
-
-</div>
-
----
+[按模组 ID 查源码和启用状态](docs/maintenance/installed-sources.md)　·　[从示例开始接入](docs/api/getting-started.md)
 
 ## 概述
 
@@ -192,3 +179,7 @@ dependencies {
 ## 许可证
 
 本项目采用 [MIT License](LICENSE) 开源授权，Copyright (c) 2025 shiroha-233。
+
+---
+
+[公开项目目录](https://github.com/My-World-Traveling-the-World/.github/blob/main/README.md)　·　[河流](https://github.com/My-World-Traveling-the-World/Streams-Reflowing)　·　[长城](https://github.com/My-World-Traveling-the-World/PlainCraft-Great-Wall)　·　[道路](https://github.com/My-World-Traveling-the-World/Roadweaver-Remastered)　·　[API 发布记录](https://github.com/My-World-Traveling-the-World/PlainCraft-Worldgen-API/actions/workflows/release-api.yml)
