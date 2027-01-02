@@ -28,7 +28,9 @@
 
 ## 全部源码目录对照
 
-下表覆盖 58 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，1 个维护 Voxy 的增量与工具，3 个可选项目未安装，2 个旧道路目录用于对照。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
+下表覆盖 56 个源码目录。其中 47 个对应直接启用模组，5 个生成上游修改包，1 个维护 Voxy 的增量与工具，3 个 TaCZ 可选项目未安装。
+
+道路开发、构建和回归统一使用 `roadweaver-next`，运行时模组 ID 仍为 `roadweaver`。旧版与原版两个对照工程均已归档。原 `plaincraft-voxy-homeostaticseasons-compat` 独立工程的五项功能均已迁入 `voxy-local`，本机使用一个 Voxy 本体。
 
 | 源码目录 | 对应 ID 或用途 | 当前状态 |
 | --- | --- | --- |
@@ -79,9 +81,7 @@
 | `plaincraft-worldgen-api` | `roadweaver_api` | 已启用 |
 | `plaincraft-worldgen-config-menu` | `plaincraft-worldgen-config-menu` | 已启用 |
 | `punchy-third-person` | `plaincraft_punchy_third_person` | 已启用 |
-| `roadweaver` | `roadweaver` | 旧版对照源码，正式开发包来自 roadweaver-next |
 | `roadweaver-next` | `roadweaver` | 已启用 |
-| `RoadWeaver原版仓库` | `roadweaver` | 旧版对照源码，正式开发包来自 roadweaver-next |
 | `streams-reflowing-src` | `streamsreflowing` | 已启用 |
 | `tanshugetrees` | `tanshugetrees` | 已启用 |
 | `trade_post` | `tradepost` | 已启用 |
